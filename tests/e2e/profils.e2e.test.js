@@ -84,20 +84,20 @@ test('sans profil (adresse directe de l’outil) : pas de bandeau, outil complet
   });
 });
 
-test('accueil.html : présentation, trois profils qui mènent à l’outil, silhouette des 360 communes', { skip: sauter }, async () => {
+test('page d’accueil (index.html) : présentation, trois profils qui mènent à l’outil, silhouette des 360 communes', { skip: sauter }, async () => {
   await avecAppli(async ({ page }) => {
     const base = new URL(page.url()).origin;
-    await page.goto(`${base}/accueil.html`);
+    await page.goto(`${base}/index.html`);
     await page.waitForSelector('#carte-corse svg');
     assert.equal(await page.locator('#carte-corse path').count(), 360);
     const liens = await page.$$eval('a.profil', (a) => a.map((x) => x.getAttribute('href')));
-    assert.deepEqual(liens, ['index.html?profil=citoyen', 'index.html?profil=decideur', 'index.html?profil=chercheur']);
+    assert.deepEqual(liens, ['outil.html?profil=citoyen', 'outil.html?profil=decideur', 'outil.html?profil=chercheur']);
     await page.click('a[data-profil="chercheur"]');
     await page.waitForSelector('.profil-bandeau');
     assert.equal(await page.getAttribute('body', 'data-profil'), 'chercheur');
     await page.click('.profil-bandeau a');
     await page.waitForSelector('a.profil');
-    assert.ok(page.url().endsWith('/accueil.html'));
+    assert.ok(page.url().endsWith('/index.html'));
   });
 });
 
@@ -110,7 +110,7 @@ test('identité visuelle des dimensions : fiche groupée Opp / Cho / Vec (4 + 2 
       const parDim = await page.$$eval('#resultCommune .indicateur-row', (l) => l.map((x) => (x.className.match(/dim-(opp|cho|vec)/) || [])[1]));
       assert.deepEqual(parDim, ['opp', 'opp', 'opp', 'opp', 'cho', 'cho', 'vec', 'vec', 'vec', 'vec'], profil);
       const couleurs = await page.$$eval('#resultCommune li.dimension-titre .dimension-pastille', (l) => l.map((x) => getComputedStyle(x).backgroundColor));
-      assert.deepEqual(couleurs, ['rgb(74, 144, 226)', 'rgb(229, 162, 58)', 'rgb(58, 165, 122)'], 'mêmes couleurs que accueil.html');
+      assert.deepEqual(couleurs, ['rgb(74, 144, 226)', 'rgb(229, 162, 58)', 'rgb(58, 165, 122)'], 'mêmes couleurs que la page d’accueil');
       await page.click('#resultCommune .panneau-onglet[data-volet="comparer"]');
       await page.selectOption('#communeSelectComparaison', 'Ajaccio');
       await page.click('#validerComparaison');

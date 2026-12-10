@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Interactive OppChoVec</title>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dom-to-image/2.6.0/dom-to-image.min.js"></script>
+  <link rel="stylesheet" href="stage_ambroise/Code/WEB/dashboard.css?v=20261205f">
+</head>
+<body>
+  <div id="app">
+    <aside>
+        <!-- Section d'import masquée car les fichiers sont chargés automatiquement -->
+        <div class="section" style="display: none;">
+            <h2>1. Import des fichiers</h2>
+            <h3>Fichiers des indicateurs</h3>
+            <input type="file" id="file" multiple accept=".json" /><br>
+            <h3>GeoJSON des communes</h3>
+            <input type="file" id="file_geojson" multiple accept=".geojson" /><br>
+            <button id="validateBtn">Valider les fichiers</button>
+        </div>
+      <!-- 1. Sélection de la commune -->
+      <div class="section">
+        <h2 data-translate="commune-title">2. Municipality selection</h2>
+        <select id="communeSelect" style="width:100%; padding:0.5em;">
+          <option value="" data-translate="commune-select">-- Select a municipality --</option>
+        </select>
+        <button id="validerCommune" style="margin-top: 0.5em;" data-translate="commune-validate">Validate</button>
+      </div>
+
+      <div class="section">
+        <h3 data-translate="commune-info">Selected municipality information:</h3>
+        <div id="resultCommune" style="background: #f8f8f8; padding: 1em; border-radius: 8px;"></div>
+      </div>
+
+      <!-- Téléchargements -->
+      <div class="section">
+        <h2>2. Téléchargement</h2>
+        <a href="downloads/oppchovec_betti_0_10_trie.xlsx" download>
+          <button style="width:100%;">📥 Classement OppChoVec (0-10)</button>
+        </a>
+      </div>
+    </aside>
+    <main>
+      <div class="tabs-container">
+        <!-- Infobulle des pondérations (valeurs renseignées par majAffichagePk) -->
+        <div class="pk-info" tabindex="0" aria-label="Pondérations des dimensions dans le score OppChoVec">
+          <span class="pk-info-icone">🛈 Pondérations</span>
+          <div class="pk-info-bulle" role="tooltip">
+            <strong>Poids de chaque dimension dans le score OppChoVec</strong>
+            <div id="pk-values-display"></div>
+          </div>
+        </div>
+        <div class="echelle-epci" title="Passe toutes les analyses (cartes, dominance…) à l'échelle des intercommunalités (EPCI)">
+          <span class="echelle-epci-titre">Échelle d'analyse :</span>
+          <label class="echelle-epci-case" title="Chaque indicateur est la moyenne des communes de l'EPCI pondérée par leur nombre d'habitants"><input type="checkbox" id="echelle-epci-pop"> <strong>EPCI</strong> pro rata habitants</label>
+          <label class="echelle-epci-case" title="Chaque indicateur est la moyenne simple des communes de l'EPCI : chaque commune compte pour 1"><input type="checkbox" id="echelle-epci-commune"> <strong>EPCI</strong> pro rata communes</label>
+          <span class="echelle-epci-etat" id="echelle-epci-etat">communes</span>
+        </div>
+        <div class="tabs">
+          <button class="tab-button active" data-tab="oppchovectab" id="tab-oppchovec">OppChoVec</button>
+          <button class="tab-button" data-tab="opptab" id="tab-opp">Opp</button>
+          <button class="tab-button" data-tab="chotab" id="tab-cho">Cho</button>
+          <button class="tab-button" data-tab="vectab" id="tab-vec">Vec</button>
+          <button class="tab-button" data-tab="dominancetab">Dominance</button>
+          <button class="tab-button" data-tab="comparertab">Comparer ma commune</button>
+          <button class="tab-button" data-tab="evolutiontab">Évolution</button>
+        </div>
+        <div class="tab-content active" id="oppchovectab">
+          <div id="map-oppchovec" class="map"></div>
+        </div>
+        <div class="tab-content" id="opptab">
+          <div id="map-opp" class="map"></div>
+        </div>
+        <div class="tab-content" id="chotab">
+          <div id="map-cho" class="map"></div>
+        </div>
+        <div class="tab-content" id="vectab">
+          <div id="map-vec" class="map"></div>
+        </div>
+
+        <!-- Onglet Dominance -->
+        <div class="tab-content" id="dominancetab">
+          <div class="dominance-entete">
+            <strong>Dominance : couches de non-dominance</strong>
+            <span class="dominance-info" tabindex="0" role="button" aria-label="Comment lire cette carte">ⓘ Comment lire cette carte
+          <div class="dominance-intro" role="tooltip">
+            <p>Une commune en domine une autre lorsqu'elle fait au moins aussi bien sur les trois dimensions (opportunités, choix, vécu) et mieux sur au moins une. Cette lecture ne dépend d'aucune pondération : si une commune en domine une autre, elle passera toujours devant elle, quelle que soit l'importance accordée à chaque dimension.</p>
+            <p>Deux communes qui ne se dominent pas ne peuvent pas être départagées sans décider laquelle des dimensions compte le plus. Leur ordre dans le score OppChoVec dépend alors de ce choix.</p>
+            <p>La première couche regroupe les communes qu'aucune autre ne dépasse sur les trois dimensions à la fois. Elle ne désigne pas les « meilleures » communes : une commune peut y figurer parce qu'elle est en tête sur une seule dimension.</p>
+          </div>
+            </span>
+          </div>
+          <div class="dominance-layout">
+            <div class="dominance-map-col">
+              <div id="map-dominance" class="map"></div>
+              <div class="dominance-legende-carte">
+                <h3 class="dominance-title">Couches de dominance</h3>
+                <div id="dominance-legend" class="dominance-legend"></div>
+                <div id="dominance-excluded" class="dominance-excluded"></div>
+              </div>
+            </div>
+            <div class="dominance-panel-col">
+              <div class="dominance-panel">
+                <div id="dominance-fiche" class="dominance-fiche">
+                  <p class="dominance-hint">Cliquez sur une commune de la carte pour afficher sa fiche.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Onglet Comparer ma commune : une commune face aux autres, et largeur de la fourchette de rang -->
+        <div class="tab-content" id="comparertab">
+          <div class="comparer-entete">
+            <strong>Comparer ma commune</strong>
+            <label class="comparer-choix"><input type="radio" name="comparer-vue" value="commune" checked> Ma commune face aux autres</label>
+            <label class="comparer-choix"><input type="radio" name="comparer-vue" value="largeur"> Sensibilité aux pondérations (largeur de la fourchette de rang)</label>
+          </div>
+          <div id="comparer-poids" class="comparer-poids">
+            <strong>Jouer avec la pondération</strong>
+            <label class="comparer-curseur">Opp <input type="range" id="comparer-p-opp" min="0" max="1000" step="1" value="333"> <output id="comparer-p-opp-val"></output></label>
+            <label class="comparer-curseur">Cho <input type="range" id="comparer-p-cho" min="0" max="1000" step="1" value="333"> <output id="comparer-p-cho-val"></output></label>
+            <label class="comparer-curseur">Vec <input type="range" id="comparer-p-vec" min="0" max="1000" step="1" value="333"> <output id="comparer-p-vec-val"></output></label>
+            <button type="button" id="comparer-recalculer">Recalculer</button>
+            <button type="button" id="comparer-poids-betti" title="Poids de Betti et al. (2008)">Poids de Betti</button>
+            <button type="button" id="comparer-poids-egaux">Poids égaux</button>
+            <button type="button" id="comparer-poids-retour" hidden>Revenir à la carte d'origine</button>
+          </div>
+          <div id="comparer-resume" class="comparer-resume"></div>
+          <div class="comparer-carte-col">
+            <div id="map-comparer" class="map"></div>
+            <div id="comparer-legende" class="comparer-legende-carte"></div>
+          </div>
+        </div>
+        <!-- Onglet EPCI : indice OppChoVec agrégé par intercommunalité -->
+        <div class="tab-content" id="epcitab">
+          <div class="epci-entete">
+            <strong class="epci-titre">Indice par intercommunalité (EPCI)</strong>
+            <span class="epci-info" tabindex="0" role="button" aria-label="Comment sont agrégés les EPCI">ⓘ
+              <span class="epci-info-texte" role="tooltip">
+                Chaque indicateur est agrégé par EPCI, puis passe par la même chaîne de calcul que les communes (mêmes bornes, mêmes pondérations p<sub>k</sub>, même échelle 0-10, mêmes classes de Jenks) : un EPCI est directement comparable à une commune.
+                <strong>Pro rata du nombre d'habitants</strong> : moyenne des communes pondérée par leur population <em>au millésime de chaque indicateur</em> (2023 pour tous les indicateurs issus du recensement, pour Opp4, Vec1 et Vec4 — dernière population publiée —, et 2020 pour Cho1).
+                <strong>Moyenne simple</strong> : chaque commune compte pour 1, quelle que soit sa taille.
+                Cho1 au pro rata est exact : exp(− habitants de l'EPCI en quartier prioritaire ÷ population de l'EPCI en 2020), ce qui revient à moyenner les parts des communes pondérées par leur population 2020.
+                Précaution : une moyenne de valeurs communales n'est exacte que pour les indicateurs additifs ; pour Opp2 (indice de Theil), Vec1 (revenu fiscal moyen par foyer), Opp3 (moyenne d'une part et de deux indicatrices 0/1 : en moyenne pondérée, g et h deviennent la part de la population qui vit dans une commune desservie), et pour Cho1 en moyenne simple, c'est une approximation.
+              </span>
+            </span>
+            <label class="epci-choix"><input type="checkbox" id="epci-prorata" checked> Pro rata du nombre d'habitants <span class="epci-petit">(décoché : moyenne simple)</span></label>
+            <label class="epci-choix">Variable :
+              <select id="epci-variable">
+                <option value="oppchovec">Indice OppChoVec</option>
+                <option value="opp">Opportunités (Opp)</option>
+                <option value="cho">Choix (Cho)</option>
+                <option value="vec">Vécu (Vec)</option>
+              </select>
+            </label>
+            <span class="epci-petit">Méthode : <strong id="epci-methode">pro rata du nombre d'habitants</strong></span>
+          </div>
+          <div class="epci-layout">
+            <div class="epci-carte-col">
+              <div id="map-epci" class="map"></div>
+              <div id="epci-legende" class="epci-legende"></div>
+            </div>
+            <div class="epci-panneau">
+              <div id="epci-tableau" class="epci-tableau"></div>
+              <div id="epci-fiche" class="epci-fiche"><span class="epci-petit">Chargement…</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Onglet Évolution (2016 → 2021) -->
+        <div class="tab-content" id="evolutiontab">
+          <div class="evolution-entete">
+            <strong class="evolution-titre-onglet">Évolution 2016 → 2021</strong>
+            <span class="evolution-info" tabindex="0" role="button" aria-label="À savoir avant de lire ces cartes">ⓘ
+              <span class="evolution-info-texte" role="tooltip">
+                Indice OppChoVec <em>comparable dans le temps</em> : mêmes sources, mêmes définitions et même échelle pour les deux années, mais
+                <strong>10 indicateurs sur 10</strong>, recalculés avec des sources disponibles aux deux dates : ce n'est donc pas exactement l'indice des autres onglets. Opp4 (connectivité) est la moyenne de la 4G (population couverte par au moins un opérateur, cartes ARCEP de mars 2017 et de décembre 2021), du débit de 30 Mbit/s et de la fibre (locaux éligibles). Opp1 est ici un niveau de diplôme sur 4 niveaux. Cho1 utilise la géographie des quartiers prioritaires de 2015 aux deux dates (population de 2013 et de 2018). Opp3 suit la formule de l'article ((v + g + h) ÷ 3), mais aucune donnée d'arrêts n'est datée de 2016 ni de 2021 : g reprend les arrêts de car et les gares de 2026 et h les trois réseaux de bus qui existaient aux deux dates (Ajaccio, Bastia, Porto-Vecchio), si bien qu'Opp3 n'évolue que par la part des ménages motorisés. Vec1 est le revenu fiscal moyen par foyer fiscal (DGFiP) en euros courants (non corrigés de l'inflation, d'où une hausse de Vec en grande partie nominale) ; pour 14 communes sous secret statistique il prend la valeur de leur département.
+                Les petites communes ont des valeurs instables d'une année à l'autre : lire leurs évolutions avec prudence. Avec les cases « EPCI pro rata habitants » ou « EPCI pro rata communes » (en haut), la série est agrégée par EPCI (moyenne pondérée par la population de chaque année, ou moyenne simple) avec les mêmes bornes que les communes.
+              </span>
+            </span>
+            <label class="evolution-choix">Commune :
+              <select id="evolution-commune"><option value="">— choisir —</option></select>
+            </label>
+            <label class="evolution-choix">Variable :
+              <select id="evolution-variable">
+                <option value="OppChoVec">Indice OppChoVec</option>
+                <option value="Opp">Opportunités (Opp)</option>
+                <option value="Cho">Choix (Cho)</option>
+                <option value="Vec">Vécu (Vec)</option>
+              </select>
+            </label>
+            <label class="evolution-option" title="Les évolutions des communes de moins de 100 habitants dépendent de quelques personnes (écart-type de la variation de l'indice : 1,01 point sous 100 habitants, contre 0,86 à partir de 1 000 ; corrélation de l'indice entre les deux dates : 0,58 contre 0,93)"><input type="checkbox" id="evolution-griser"> Griser les moins de 100 hab.</label>
+            <span class="evolution-resume-zone">
+              <button type="button" id="evolution-bouton-resume" class="evolution-bouton" aria-expanded="false" aria-controls="evolution-resume">Résumé chiffré ▾</button>
+              <div id="evolution-resume" class="evolution-resume evolution-popover" hidden>Chargement…</div>
+            </span>
+            <span class="evolution-global-zone">
+              <button type="button" id="evolution-bouton-global" class="evolution-bouton" aria-expanded="false" aria-controls="evolution-global" title="Ce qui monte ou baisse sur l'ensemble de la Corse, échelle et pouvoir discriminant de chaque variable, courbes">Toute la Corse ▾</button>
+              <div id="evolution-global" class="evolution-global evolution-popover" hidden></div>
+            </span>
+          </div>
+          <div class="evolution-cartes" id="evolution-cartes">
+            <div class="evolution-carte" data-carte="a0"><h4><span id="evolution-titre-a0">2016</span><button type="button" class="evolution-loupe" data-carte="a0" title="Agrandir cette carte" aria-label="Agrandir la carte 2016">🔍</button><button type="button" class="evolution-bouton-source" data-carte="a0" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false">ⓘ</button><div class="evolution-popover evolution-source-popover" id="evolution-source-a0" hidden></div></h4><div id="map-evolution-a0" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-a0" class="evolution-legende"></div></div></div>
+            <div class="evolution-carte" data-carte="a1"><h4><span id="evolution-titre-a1">2021</span><button type="button" class="evolution-loupe" data-carte="a1" title="Agrandir cette carte" aria-label="Agrandir la carte 2021">🔍</button><button type="button" class="evolution-bouton-source" data-carte="a1" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false">ⓘ</button><div class="evolution-popover evolution-source-popover" id="evolution-source-a1" hidden></div></h4><div id="map-evolution-a1" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-annees" class="evolution-legende"></div></div></div>
+            <div class="evolution-carte" data-carte="variation"><h4><span>Évolution</span><button type="button" class="evolution-loupe" data-carte="variation" title="Agrandir cette carte" aria-label="Agrandir la carte d'évolution">🔍</button><button type="button" class="evolution-bouton-source" data-carte="variation" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false">ⓘ</button><div class="evolution-popover evolution-source-popover" id="evolution-source-variation" hidden></div></h4><div id="map-evolution-variation" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-variation" class="evolution-legende"></div></div></div>
+          </div>
+          <div class="evolution-bas">
+            <div id="evolution-fiche" class="evolution-fiche"><p class="evolution-avertissement">Indice recalculé avec des sources disponibles en 2016 et en 2021 pour être comparable dans le temps : ses valeurs ne sont pas celles des autres onglets (2024).</p><span class="evolution-petit">Choisissez une commune dans la liste ou cliquez sur la carte pour voir ses valeurs en 2016 et 2021.</span></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="stage_ambroise/Code/WEB/config_site.js?v=20261205a"></script>
+  <script src="stage_ambroise/Code/WEB/lisa_data.js?v=20261020b"></script>
+  <script src="stage_ambroise/Code/WEB/lisa_data_1pct.js?v=20261020b"></script>
+  <script src="stage_ambroise/Code/WEB/lisa_data_betti.js?v=20261020b"></script>
+  <script src="stage_ambroise/Code/WEB/lisa_data_betti_1pct.js?v=20261020b"></script>
+  <script src="stage_ambroise/Code/WEB/cah_data.js?v=20261020b"></script>
+  <script src="stage_ambroise/Code/WEB/evolution.js?v=20261204b"></script>
+  <script src="stage_ambroise/Code/WEB/epci.js?v=20261205c"></script>
+  <script src="stage_ambroise/Code/WEB/site.js?v=20261205a"></script>
+  <script src="stage_ambroise/Code/WEB/dominance.js?v=20261020b"></script>
+  <script src="stage_ambroise/Code/WEB/rang_fourchette.js?v=20261202c"></script>
+  <script src="stage_ambroise/Code/WEB/comparer.js?v=20261204a"></script>
+  <script src="stage_ambroise/Code/WEB/script.js?v=20261205d"></script>
+</body>
+</html>

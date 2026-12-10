@@ -2,13 +2,13 @@
 // Détection intelligente basée sur l'URL actuelle
 let BASE_PATH;
 if (window.location.hostname.includes('github.io')) {
-  // GitHub Pages : index.html à la racine
+  // GitHub Pages : outil.html à la racine
   BASE_PATH = 'stage_ambroise/Code/WEB/';
 } else if (window.location.pathname.includes('/Code/WEB/')) {
   // Local : index.html dans Code/WEB/
   BASE_PATH = '';
 } else {
-  // Local : index.html à la racine du projet
+  // Local : outil.html à la racine du projet
   BASE_PATH = 'stage_ambroise/Code/WEB/';
 }
 console.log('🔍 BASE_PATH détecté:', BASE_PATH, '| URL:', window.location.href);

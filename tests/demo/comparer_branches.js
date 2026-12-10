@@ -181,7 +181,7 @@ async function main() {
 
   // 6. téléchargements (octet pour octet) — avant les parties lourdes
   console.log('\n2. Fichiers téléchargeables');
-  const html = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(RACINE, 'outil.html'), 'utf8');
   const liens = [...html.matchAll(/href="(downloads\/[^"]+)"/g)].map((m) => m[1]);
   verifier('la page propose au moins un téléchargement', liens.length >= 1, 'aucun lien');
   for (const l of liens) {

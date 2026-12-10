@@ -9,7 +9,7 @@ import unittest
 from common import ALPHA, BETA, PYDIR, RACINE, STAGE, WEB, exige_libs, libs_disponibles
 
 SCRIPT_JS = (WEB / "script.js")
-INDEX = RACINE / "index.html"
+INDEX = RACINE / "outil.html"
 INDEX_WEB = WEB / "index.html"
 POIDS_VEC3 = {"stable": 1.0, "autres": 0.5, "chomeur": 0.0}   # le recensement 2023 regroupe CDD, intérim, aidés et apprentis : poids moyen 0,5
 CHAINE_DE_REGENERATION = ["regenerer_data_scores.py", "exporter_sous_composantes.py", "calculer_jenks_5_classes.py",
@@ -108,25 +108,25 @@ class FichiersEtIdentifiantsReferences(unittest.TestCase):
         self.assertLess(texte.index("cah_data.js"), texte.index("script.js"))
 
     def test_identifiants_du_dom_utilises_par_script_js_existent(self):
-        """Chaque getElementById('x') littéral doit viser un id de index.html ou un id créé dynamiquement par script.js."""
+        """Chaque getElementById('x') littéral doit viser un id de outil.html ou un id créé dynamiquement par script.js."""
         src = js()
         html = INDEX.read_text(encoding="utf-8")
         ids_html = set(re.findall(r'\bid="([^"]+)"', html))
         ids_dynamiques = set(re.findall(r'\bid="([\w\-]+)"', src)) | set(re.findall(r"\.id\s*=\s*'([\w\-]+)'", src))
         utilises = set(re.findall(r"getElementById\(\s*['\"]([\w\-]+)['\"]\s*\)", src))
         # Version « démo » : le code des onglets retirés (LISA, CAH, Parangons, Corrélation, Entreprises, Data Visualisation, chatbot)
-        # et le choix de langue sont encore dans script.js, mais plus dans index.html ; leurs identifiants sont attendus absents.
+        # et le choix de langue sont encore dans script.js, mais plus dans outil.html ; leurs identifiants sont attendus absents.
         retires = re.compile(r"^(cah\d|toggleCAH|chatbot|checkbox-english|correlation|scatter-chart|map-(correlation|subjectif|entreprises|parangons|lisa)"
                              r"|parangons-|histogram-chart|top10-|datavis-)")
         manquants = sorted(i for i in utilises - ids_html - ids_dynamiques if not retires.match(i))
-        self.assertEqual(manquants, [], f"identifiants utilisés par script.js mais absents de index.html : {manquants}")
+        self.assertEqual(manquants, [], f"identifiants utilisés par script.js mais absents de outil.html : {manquants}")
 
     def test_onglets_cibles_par_script_js_existent_dans_index_html(self):
         """`document.querySelector('[data-tab="x"]')` sur un onglet absent renvoie null : l'appel suivant lève une erreur au
         chargement (c'était le cas de l'ancien onglet « Numbered », dont le code mort a été supprimé)."""
         onglets_html = set(re.findall(r'data-tab="([\w\-]+)"', INDEX.read_text(encoding="utf-8")))
         cites = set(re.findall(r'\[data-tab="([\w\-]+)"\]', js()))
-        self.assertEqual(sorted(cites - onglets_html), [], "onglets visés par script.js mais absents de index.html")
+        self.assertEqual(sorted(cites - onglets_html), [], "onglets visés par script.js mais absents de outil.html")
         self.assertNotIn("numberedtab", js().lower())
 
 

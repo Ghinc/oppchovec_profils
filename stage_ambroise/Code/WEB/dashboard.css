@@ -2968,7 +2968,7 @@ body[data-profil="citoyen"] .echelle-epci,
 body[data-profil="citoyen"] .tab-button[data-tab="comparertab"] { display: none !important; }
 
 /* ============================================
-   IDENTITÉ VISUELLE DES TROIS DIMENSIONS (mêmes couleurs que accueil.html)
+   IDENTITÉ VISUELLE DES TROIS DIMENSIONS (mêmes couleurs que la page d’accueil index.html)
    .dim-opp / .dim-cho / .dim-vec posées par script.js et epci.js (classeDimension)
    ============================================ */
 :root {

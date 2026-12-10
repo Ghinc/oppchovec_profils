@@ -1,5 +1,5 @@
 // Analyse de dominance entre communes sur les trois scores de dimension (Opp, Cho, Vec).
-// Fonctions pures, sans dépendance : chargées par index.html (globales) et par les tests Node (module.exports).
+// Fonctions pures, sans dépendance : chargées par outil.html (globales) et par les tests Node (module.exports).
 //
 // A domine B  <=>  A >= B sur les trois dimensions ET A > B sur au moins une.
 // Couches : la couche 1 regroupe les communes qu'aucune autre ne domine ; on les retire, la couche 2 regroupe celles

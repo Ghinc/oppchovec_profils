@@ -59,9 +59,9 @@ function creerContexte() {
   const appelsAlert = [];
   const erreursConsole = [];
   const elements = new Map();
-  // Comme dans un vrai navigateur, getElementById renvoie null pour un id absent de la page : ids de index.html,
+  // Comme dans un vrai navigateur, getElementById renvoie null pour un id absent de la page : ids de outil.html,
   // plus ceux du HTML généré dynamiquement et déclaré via declarerIds().
-  const idsStatiques = new Set([...fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8').matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const idsStatiques = new Set([...fs.readFileSync(path.join(RACINE, 'outil.html'), 'utf8').matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
   let idsDynamiques = new Set();
   const document = {
     getElementById(id) {
@@ -76,7 +76,7 @@ function creerContexte() {
     body: fabriquerElement(),
   };
   const fenetre = {
-    location: { hostname: 'localhost', pathname: '/index.html', href: 'http://localhost/index.html' },
+    location: { hostname: 'localhost', pathname: '/outil.html', href: 'http://localhost/outil.html' },
     addEventListener() {},
     innerWidth: 1500, innerHeight: 1000,
   };
@@ -123,7 +123,7 @@ function executer(ctx, fichier) {
   vm.runInContext(fs.readFileSync(chemin, 'utf8'), ctx, { filename: chemin });
 }
 
-/** Ouvre l'appli : mêmes scripts que index.html, même ordre, puis le chargement automatique. */
+/** Ouvre l'appli : mêmes scripts que outil.html, même ordre, puis le chargement automatique. */
 async function chargerApp({ chargementAuto = true } = {}) {
   const base = creerContexte();
   const { ctx } = base;

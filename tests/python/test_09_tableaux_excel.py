@@ -1,6 +1,6 @@
 """9. Tableaux Excel proposés au téléchargement par le site (downloads/) : doivent refléter les données ACTUELLES.
 
-Le site (index.html) propose deux fichiers générés par gen_excel_010.py. Après la correction des poids Vec3 ils étaient restés sur
+Le site (outil.html) propose deux fichiers générés par gen_excel_010.py. Après la correction des poids Vec3 ils étaient restés sur
 l'ancien classement : ces tests le détectent, et vérifient qu'ils se régénèrent à l'identique avec les chemins relatifs du dépôt.
 """
 import math
@@ -39,7 +39,7 @@ class DownloadsCoherentsAvecLesDonnees(unittest.TestCase):
         cls.classement.close()
 
     def test_liens_de_telechargement_de_index_html_existent(self):
-        html = (RACINE / "index.html").read_text(encoding="utf-8")
+        html = (RACINE / "outil.html").read_text(encoding="utf-8")
         liens = re.findall(r'href="(downloads/[^"]+)"', html)
         # version démo : seul le classement est proposé au téléchargement (les statistiques descriptives restent dans le dépôt)
         self.assertEqual(liens, ["downloads/oppchovec_betti_0_10_trie.xlsx"])

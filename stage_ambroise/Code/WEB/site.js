@@ -17,7 +17,7 @@
   document.querySelectorAll('[data-tab="comparertab"], #comparertab').forEach(function (e) { e.remove(); });
 })();
 
-// Profil choisi sur la page d'accueil (accueil.html → index.html?profil=citoyen|decideur|chercheur).
+// Profil choisi sur la page d'accueil (index.html → outil.html?profil=citoyen|decideur|chercheur).
 // Pour l'instant les trois profils ouvrent le même outil : le profil est noté sur <body data-profil> (pour adapter
 // l'interface plus tard) et rappelé en haut du panneau, avec un lien de retour vers l'accueil.
 (function () {
@@ -30,6 +30,6 @@
   var bandeau = document.createElement('div');
   bandeau.className = 'profil-bandeau';
   bandeau.innerHTML = '<span>Profil : <strong>' + PROFILS[profil] + '</strong></span>' +
-    '<a href="accueil.html">← Changer de profil</a>';
+    '<a href="index.html">← Changer de profil</a>';
   aside.insertBefore(bandeau, aside.firstChild);
 })();

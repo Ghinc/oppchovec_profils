@@ -1,5 +1,5 @@
 // Comparaison d'une commune aux autres et fourchette de rang, à partir des trois scores de dimension (Opp, Cho, Vec).
-// Fonctions pures, sans dépendance : chargées par index.html (globales) et par les tests Node (module.exports).
+// Fonctions pures, sans dépendance : chargées par outil.html (globales) et par les tests Node (module.exports).
 //
 // Même relation que dominance.js (A domine B <=> A >= B partout et A > B quelque part), présentée autour d'UNE commune :
 //   « fait mieux sur les trois dimensions »  = les communes qui la dominent ;
