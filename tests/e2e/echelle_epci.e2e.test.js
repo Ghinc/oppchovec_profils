@@ -226,9 +226,11 @@ test('Mode EPCI : « Comparer » dans le panneau (comme pour deux communes) — 
     const siren1 = agreg.epci[0].siren, siren2 = agreg.epci[1].siren;
     await page.selectOption('#communeSelect', n1);
     await page.click('#validerCommune');
-    assert.ok(await page.locator('#resultCommune .epci-bouton-comparer').isVisible(), 'bouton Comparer dans le panneau');
-    assert.equal(await page.locator('#resultCommune .epci-comparer-select').count(), 0, 'sélecteur caché au départ');
-    await page.click('#resultCommune .epci-bouton-comparer');
+    const ongletComparer = page.locator('#resultCommune .panneau-onglet[data-volet="comparer"]');
+    assert.ok(await ongletComparer.isVisible(), 'onglet « Comparer » en haut du panneau');
+    assert.equal(await page.locator('#resultCommune .epci-comparer-select').isVisible(), false, 'sélecteur caché au départ (onglet Fiche)');
+    await ongletComparer.click();
+    assert.ok(await page.locator('#resultCommune .epci-comparer-select').isVisible(), 'sélecteur ouvert d’emblée dans l’onglet');
     const options = await page.$$eval('#resultCommune .epci-comparer-select option', (o) => o.map((x) => x.value).filter(Boolean));
     assert.equal(options.length, 18);
     assert.ok(!options.includes(siren1));
@@ -270,9 +272,12 @@ test('Mode EPCI : « Comparer » dans le panneau (comme pour deux communes) — 
     assert.ok((await page.locator('#resultCommune .epci-comparaison').innerText()).includes('moyenne simple'));
     const simple = await page.evaluate(([a]) => epciResultats.simple[a].oppchovec, [siren1]);
     assert.ok((await page.locator('#resultCommune .epci-table-comparaison tr', { hasText: 'Indice OppChoVec' }).first().innerText()).includes(fmt(simple, 2)));
-    // le bouton referme le sélecteur et le tableau
-    await page.click('#resultCommune .epci-bouton-comparer');
-    assert.equal(await page.locator('#resultCommune .epci-comparaison').count(), 0);
+    // l'onglet « Fiche » masque le sélecteur et le tableau ; « Comparer » les retrouve
+    await page.click('#resultCommune .panneau-onglet[data-volet="fiche"]');
+    assert.equal(await page.locator('#resultCommune .epci-comparaison').isVisible(), false);
+    assert.ok(await page.locator('#resultCommune .epci-fiche, #resultCommune .panneau-volet[data-volet="fiche"]').first().isVisible());
+    await page.click('#resultCommune .panneau-onglet[data-volet="comparer"]');
+    assert.ok(await page.locator('#resultCommune .epci-table-comparaison').isVisible());
     assert.deepEqual(nouvellesErreurs(), []);
   }, { dominance: true });
 });

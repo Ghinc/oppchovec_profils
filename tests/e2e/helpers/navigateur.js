@@ -69,7 +69,7 @@ async function ouvrirAppli(browser, baseUrl, options = {}) {
   page.on('response', (r) => { if (r.status() >= 400 && !REQUETES_IGNOREES.some((re) => re.test(r.url()))) etat.requetesEchouees.push(`${r.status()} ${r.url()}`); });
   page.on('requestfailed', (r) => { if (!REQUETES_IGNOREES.some((re) => re.test(r.url()))) etat.requetesEchouees.push(`échec ${r.url()}`); });
   page.on('dialog', async (d) => { etat.alertes.push(d.message()); await d.accept(); });
-  await page.goto(`${baseUrl}/index.html`);
+  await page.goto(`${baseUrl}/index.html${options.profil ? '?profil=' + options.profil : ''}`);       // profil choisi sur accueil.html
   // Échec immédiat (et non après 90 s) si une erreur fatale inconnue empêche l'initialisation : ex. erreur de syntaxe dans script.js
   const erreurFatale = new Promise((_, rejeter) => {
     const verifier = () => {

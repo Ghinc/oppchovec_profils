@@ -175,12 +175,12 @@ function epciFicheHtml(e, commune) {
     const prorata = echelleEpci === 'epci-pop' ? true : echelleEpci === 'epci-commune' ? false : epciProrata();
     const r = epciResultats[prorata ? 'prorata' : 'simple'][e.siren];
     const methode = prorata ? 'moyenne pondérée par les habitants' : 'moyenne simple (1 commune = 1)';
-    const scores = Object.entries(EPCI_VARIABLES).map(([k, lib]) => `<tr><td>${lib}</td><td><strong>${epciFmt(r[k])}</strong></td></tr>`).join('');
+    const scores = Object.entries(EPCI_VARIABLES).map(([k, lib]) => `<tr class="${typeof classeDimension === 'function' ? classeDimension(k).trim() : ''}"><td>${lib}</td><td><strong>${epciFmt(r[k])}</strong></td></tr>`).join('');
     const indicateurs = EPCI_INDICATEURS.map(k => {
         const ind = 'Indicateur_' + k, meta = META_INDICATEURS[ind];
         const t = typeof TITRES_INDICATEURS !== 'undefined' && TITRES_INDICATEURS[ind] ? ' — ' + TITRES_INDICATEURS[ind][0] : '';
         const etoile = epciDonnees.millesime_approche[k] ? ' *' : '';
-        return `<tr><td>${k}${t}</td><td><strong>${formaterValeur(meta, r.agregats[ind])}</strong></td>${prorata ? `<td class="epci-petit">${epciDonnees.millesimes[k]}${etoile}</td>` : ''}</tr>`;
+        return `<tr class="${typeof classeDimension === 'function' ? classeDimension(k).trim() : ''}"><td>${k}${t}</td><td><strong>${formaterValeur(meta, r.agregats[ind])}</strong></td>${prorata ? `<td class="epci-petit">${epciDonnees.millesimes[k]}${etoile}</td>` : ''}</tr>`;
     }).join('');
     const approches = EPCI_INDICATEURS.filter(k => epciDonnees.millesime_approche[k]).map(k => `${k} : ${epciDonnees.millesime_approche[k]}`).join(' ; ');
     const mill = epciDonnees.millesimes.Cho2;
@@ -337,7 +337,11 @@ function epciAfficherDansPanneau(nom) {         // panneau « sélection » de l
     const e = epciDonnees.epci.find(x => x.nom === nom);
     const autre = e && epciComparaisons[e.siren] ? epciDonnees.epci.find(x => x.siren === epciComparaisons[e.siren]) : null;
     if (autre) surlignerCommune(autre.nom, COULEUR_SELECTION);                    // comme pour deux communes comparées : les deux sont surlignés sur les cartes
-    document.getElementById('resultCommune').innerHTML = e ? (typeof htmlFourchetteRang === 'function' ? htmlFourchetteRang(nom) : '') + epciFicheHtml(e, null) + epciDetailCalculHtml(e) + epciComparerHtml(e) : '<p style="color:red;">❌ Données introuvables pour cet EPCI.</p>';
+    if (typeof voletPourUnite === 'function') voletPourUnite('EPCI ' + nom);
+    const fiche = e ? (typeof htmlFourchetteRang === 'function' ? htmlFourchetteRang(nom) : '') + epciFicheHtml(e, null) + epciDetailCalculHtml(e) : '';
+    document.getElementById('resultCommune').innerHTML = !e ? '<p style="color:red;">❌ Données introuvables pour cet EPCI.</p>'
+        : typeof htmlVoletsPanneau === 'function' ? htmlVoletsPanneau(fiche, epciComparerHtml(e), 'Comparer à un autre EPCI')      // onglets « Fiche » / « Comparer » (script.js)
+        : fiche + epciComparerHtml(e);
 }
 
 // ---------- Comparaison de deux EPCI (même principe que la comparaison de deux communes : bouton « Comparer », choix du second, tableau côte à côte) ----------
@@ -363,11 +367,11 @@ function epciEcartIndicateur(ind, x, y) {
 function epciComparaisonHtml(a, b, ra, rb, libelleMethode, simules = []) {
     const titre = k => (typeof TITRES_INDICATEURS !== 'undefined' && TITRES_INDICATEURS['Indicateur_' + k]) || null;
     const gras = (texte, v, autre) => (Number.isFinite(v) && Number.isFinite(autre) && v > autre) ? `<strong>${texte}</strong>` : texte;   // meilleure des deux valeurs (plus haut = mieux partout)
-    const ligne = (lib, x, y) => `<tr><td>${lib}</td><td>${gras(epciFmt(x, 2), x, y)}</td><td>${gras(epciFmt(y, 2), y, x)}</td><td class="epci-ecart">${epciEcartTexte(x, y, 2)}</td></tr>`;
-    const scores = Object.entries(EPCI_VARIABLES).map(([k, lib]) => ligne(lib, ra[k], rb[k])).join('');
+    const ligne = (lib, x, y, k = '') => `<tr class="${typeof classeDimension === 'function' ? classeDimension(k).trim() : ''}"><td>${lib}</td><td>${gras(epciFmt(x, 2), x, y)}</td><td>${gras(epciFmt(y, 2), y, x)}</td><td class="epci-ecart">${epciEcartTexte(x, y, 2)}</td></tr>`;
+    const scores = Object.entries(EPCI_VARIABLES).map(([k, lib]) => ligne(lib, ra[k], rb[k], k)).join('');
     const indicateurs = EPCI_INDICATEURS.map(k => {
         const ind = 'Indicateur_' + k, t = titre(k), x = ra.agregats[ind], y = rb.agregats[ind];
-        return `<tr><td${t ? ` title="${epciEch(t[1])}"` : ''}>${k}${t ? ' — ' + epciEch(t[0]) : ''}</td><td>${gras(epciValeurTexte(ind, x), x, y)}</td><td>${gras(epciValeurTexte(ind, y), y, x)}</td><td class="epci-ecart">${epciEcartIndicateur(ind, x, y)}</td></tr>`;
+        return `<tr class="${typeof classeDimension === 'function' ? classeDimension(k).trim() : ''}"><td${t ? ` title="${epciEch(t[1])}"` : ''}>${k}${t ? ' — ' + epciEch(t[0]) : ''}</td><td>${gras(epciValeurTexte(ind, x), x, y)}</td><td>${gras(epciValeurTexte(ind, y), y, x)}</td><td class="epci-ecart">${epciEcartIndicateur(ind, x, y)}</td></tr>`;
     }).join('');
     const simulation = simules.length ? `<div class="epci-simulation">Simulation : des indicateurs de ${simules.map(epciEch).join(' et de ')} ont été modifiés à la main ; le tableau en tient compte.</div>` : '';
     return `<div class="epci-comparaison"><h4>Comparaison entre <strong>${epciEch(a.nom)}</strong> et <strong>${epciEch(b.nom)}</strong></h4>${simulation}` +
@@ -378,11 +382,11 @@ function epciComparaisonHtml(a, b, ra, rb, libelleMethode, simules = []) {
         `<div class="epci-petit">Agrégation : ${libelleMethode}. Écart = premier EPCI moins second. En gras : le mieux placé des deux. Mêmes bornes, mêmes p<sub>k</sub> et même échelle 0-10 que les communes.</div></div>`;
 }
 
-// Bouton « Comparer », sélecteur du second EPCI et tableau, en bas de la fiche d'un EPCI
+// Volet « Comparer » du panneau d'un EPCI : sélecteur du second EPCI (ouvert d'emblée) et tableau
 function epciComparerHtml(e) {
-    const choix = epciComparaisons[e.siren];
-    let html = `<div class="epci-comparer" data-siren="${e.siren}"><div style="text-align:center; margin-top: 8px;"><button type="button" class="epci-bouton-comparer" aria-expanded="${choix !== undefined}">📊 Comparer</button></div>`;
-    if (choix !== undefined) {
+    const choix = epciComparaisons[e.siren] || '';
+    let html = `<div class="epci-comparer" data-siren="${e.siren}">`;
+    {
         const options = epciDonnees.epci.filter(x => x.siren !== e.siren).sort((p, q) => p.nom.localeCompare(q.nom, 'fr'))
             .map(x => `<option value="${x.siren}"${x.siren === choix ? ' selected' : ''}>${epciEch(x.nom)}</option>`).join('');
         html += `<div class="epci-comparer-choix"><strong>Sélection de l'EPCI à comparer</strong><select class="epci-comparer-select" aria-label="EPCI à comparer"><option value="">-- Sélectionner un EPCI --</option>${options}</select>` +
@@ -412,7 +416,7 @@ function epciDetailCalculHtml(e) {
     const agg = epciResultats[prorata ? 'prorata' : 'simple'][e.siren].agregats;                       // valeurs courantes (simulation comprise)
     const origine = epciAgreger(indicateursCommune, epciDonnees.epci, prorata)[e.siren];                // valeurs calculées, sans simulation
     const surcharge = epciSurcharges[e.siren] || {};
-    const lignesIndicateurs = EPCI_INDICATEURS.map(k => {
+    const lignesIndicateurs = EPCI_INDICATEURS.map((k, i) => {
         const ind = 'Indicateur_' + k, meta = META_INDICATEURS[ind], valeur = agg[ind], calculee = origine[ind];
         const b = { min: bornesRef.min[ind], max: bornesRef.max[ind] };
         const poids = epciPoids(e, k, prorata);
@@ -426,13 +430,14 @@ function epciDetailCalculHtml(e) {
         const approx = ['Opp2', 'Opp3', 'Vec1', 'Cho1'].includes(k) ? '<p class="calcul-note">Moyenne de valeurs communales : approximation pour cet indicateur (indice de Theil, somme avec indicatrices, revenu moyen par foyer ou logarithme), voir « Précaution » dans la méthode.</p>' : '';
         const modifiee = ind in surcharge ? `<p class="calcul-note">Valeur modifiée à la main (simulation) : ${formaterValeur(meta, valeur)} remplace le résultat calculé ci-dessus.</p>` : '';
         const normCalc = b.max === b.min ? 0 : (calculee - b.min) / (b.max - b.min);
-        const titre = typeof titreIndicateurHtml === 'function' ? titreIndicateurHtml(ind) : '';
-        return `
-      <li class="indicateur-row">
+        const entete = typeof enteteIndicateurHtml === 'function' ? enteteIndicateurHtml(ind) : `<strong>${ind.replace('_', ' ')}</strong>`;
+        const d = typeof dimensionIndicateur === 'function' ? dimensionIndicateur(k) : '';
+        const titreDim = d && (i === 0 || dimensionIndicateur(EPCI_INDICATEURS[i - 1]) !== d) ? htmlTitreDimension(d) : '';     // Opp, puis Cho, puis Vec
+        return titreDim + `
+      <li class="indicateur-row${typeof classeDimension === 'function' ? classeDimension(ind) : ''}">
         <div class="indicateur-row-header">
-          <strong>${ind.replace('_', ' ')}</strong>
-          ${titre}
-          <span id="${ind}_val">${libelleSlider(ind, valeur)}</span>
+          ${entete}
+          <span class="indicateur-valeur" id="${ind}_val">${libelleSlider(ind, valeur)}</span>
         </div>
         <div class="slider-wrap">
           <span class="slider-origine" style="--p:${pctDepuisValeur(ind, calculee)}" title="Valeur calculée"></span>
@@ -543,17 +548,13 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     document.addEventListener('DOMContentLoaded', () => {
         epciInstallerBandeaux();
         document.addEventListener('click', e => {
-            const ouvrir = e.target.closest('.epci-bouton-comparer'), valider = e.target.closest('.epci-valider-comparaison');
-            if (!ouvrir && !valider) return;
+            const valider = e.target.closest('.epci-valider-comparaison');
+            if (!valider) return;
             const zone = e.target.closest('.epci-comparer');
             if (!zone) return;
-            const siren = zone.dataset.siren;
-            if (ouvrir) { if (siren in epciComparaisons) delete epciComparaisons[siren]; else epciComparaisons[siren] = ''; }
-            else {
-                const autre = zone.querySelector('.epci-comparer-select').value;
-                if (!autre) { zone.querySelector('.epci-comparer-erreur').hidden = false; return; }
-                epciComparaisons[siren] = autre;
-            }
+            const autre = zone.querySelector('.epci-comparer-select').value;
+            if (!autre) { zone.querySelector('.epci-comparer-erreur').hidden = false; return; }
+            epciComparaisons[zone.dataset.siren] = autre;
             epciActualiserComparaisons();
         });
         const casePop = document.getElementById('echelle-epci-pop'), caseCommune = document.getElementById('echelle-epci-commune');

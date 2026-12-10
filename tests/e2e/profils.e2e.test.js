@@ -1,0 +1,147 @@
+'use strict';
+// Page d'accueil et profils (citoyen / décideur / chercheur) ; onglets « Fiche » / « Comparer » du panneau latéral (tous profils).
+const assert = require('node:assert/strict');
+const { test, avecAppli, sauter } = require('./helpers/contexte');
+
+async function ouvrirCommune(page, nom) {
+  await page.selectOption('#communeSelect', nom);
+  await page.click('#validerCommune');
+  await page.waitForSelector('#resultCommune .indicateur-row');
+}
+const onglet = (page, volet) => page.locator(`#resultCommune .panneau-onglet[data-volet="${volet}"]`);
+
+test('panneau : onglets « Fiche » et « Comparer » en haut ; comparaison de deux communes ; retour à la fiche quand la commune change', { skip: sauter }, async () => {
+  await avecAppli(async ({ page, alertes, nouvellesErreurs }) => {
+    await ouvrirCommune(page, 'Casamaccioli');
+    assert.ok(await page.$eval('#resultCommune', (d) => d.firstElementChild.classList.contains('panneau-onglets')), 'les onglets sont tout en haut du panneau');
+    assert.equal(await onglet(page, 'fiche').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#communeSelectComparaison').isVisible(), false, 'volet Comparer masqué au départ');
+    await onglet(page, 'comparer').click();
+    assert.equal(await page.locator('#resultCommune .indicateur-row').first().isVisible(), false, 'la fiche est masquée');
+    assert.ok(await page.locator('#communeSelectComparaison').isVisible(), 'sélecteur ouvert d’emblée');
+    assert.equal(await page.locator('#communeSelectComparaison option[value]:not([value=""])').count(), 359);
+    await page.selectOption('#communeSelectComparaison', 'Ajaccio');
+    await page.click('#validerComparaison');
+    assert.ok(await page.locator('#comparaisonCommune table').isVisible());
+    // retour sur la fiche puis de nouveau sur Comparer : le tableau est toujours là
+    await onglet(page, 'fiche').click();
+    assert.ok(await page.locator('#resultCommune .indicateur-row').first().isVisible());
+    await onglet(page, 'comparer').click();
+    assert.ok(await page.locator('#comparaisonCommune table').isVisible());
+    // autre commune : le panneau revient sur sa fiche
+    await ouvrirCommune(page, 'Bastia');
+    assert.equal(await onglet(page, 'fiche').getAttribute('aria-selected'), 'true');
+    assert.ok(await page.locator('#resultCommune .indicateur-row').first().isVisible());
+    // revenir à Casamaccioli retrouve sa comparaison
+    await ouvrirCommune(page, 'Casamaccioli');
+    await onglet(page, 'comparer').click();
+    assert.equal(await page.inputValue('#communeSelectComparaison'), 'Ajaccio');
+    assert.ok(await page.locator('#comparaisonCommune table').isVisible());
+    assert.deepEqual(alertes, []);
+    assert.deepEqual(nouvellesErreurs(), []);
+  });
+});
+
+test('profil citoyen : bandeau, ni pondérations, ni échelle EPCI, ni « Comparer ma commune » ; fiche en lecture seule ; comparaison disponible', { skip: sauter }, async () => {
+  await avecAppli(async ({ page, nouvellesErreurs }) => {
+    assert.equal(await page.getAttribute('body', 'data-profil'), 'citoyen');
+    assert.match(await page.locator('.profil-bandeau').innerText(), /Citoyen·ne[\s\S]*Changer de profil/);
+    for (const sel of ['.pk-info', '.echelle-epci', '.tab-button[data-tab="comparertab"]']) assert.equal(await page.locator(sel).isVisible(), false, `${sel} masqué`);
+    for (const t of ['oppchovectab', 'opptab', 'chotab', 'vectab', 'evolutiontab']) assert.ok(await page.locator(`.tab-button[data-tab="${t}"]`).isVisible(), `onglet ${t} visible`);
+    await ouvrirCommune(page, "Poggio-d'Oletta");
+    assert.equal(await page.locator('#resultCommune input[type="range"]').count(), 0, 'aucun curseur');
+    assert.equal(await page.locator('#resultCommune .jauge-indicateur').count(), 10, 'une jauge par indicateur');
+    assert.equal(await page.locator('#resultCommune button', { hasText: /Recalculer|Réinitialiser/ }).count(), 0);
+    assert.equal(await page.locator('#resultCommune .resume-commune').count(), 1, 'le résumé « En bref » reste');
+    const texte = await page.locator('#resultCommune').innerText();
+    assert.ok(!/valeur d.origine|Sensibilité aux pondérations/.test(texte), 'ni repère d’origine, ni fourchette de rang');
+    await onglet(page, 'comparer').click();
+    await page.selectOption('#communeSelectComparaison', 'Bastia');
+    await page.click('#validerComparaison');
+    assert.ok(await page.locator('#comparaisonCommune table').isVisible());
+    assert.deepEqual(nouvellesErreurs(), []);
+  }, { profil: 'citoyen' });
+});
+
+test('profils décideur et chercheur : outil complet (curseurs, pondérations, échelle EPCI, « Comparer ma commune ») et bandeau du profil', { skip: sauter }, async () => {
+  for (const [profil, libelle] of [['decideur', 'Décideur·se'], ['chercheur', 'Chercheur·se']]) {
+    await avecAppli(async ({ page, nouvellesErreurs }) => {
+      assert.ok((await page.locator('.profil-bandeau').innerText()).includes(libelle));
+      for (const sel of ['.pk-info', '.echelle-epci', '.tab-button[data-tab="comparertab"]']) assert.ok(await page.locator(sel).isVisible(), `${profil} : ${sel} visible`);
+      await ouvrirCommune(page, 'Corte');
+      assert.ok(await page.locator('#resultCommune input[type="range"]').count() >= 10);
+      assert.ok(await page.locator('#resultCommune button', { hasText: 'Recalculer' }).isVisible());
+      assert.deepEqual(nouvellesErreurs(), []);
+    }, { profil });
+  }
+});
+
+test('sans profil (adresse directe de l’outil) : pas de bandeau, outil complet', { skip: sauter }, async () => {
+  await avecAppli(async ({ page }) => {
+    assert.equal(await page.locator('.profil-bandeau').count(), 0);
+    assert.equal(await page.getAttribute('body', 'data-profil'), null);
+    assert.ok(await page.locator('.pk-info').isVisible());
+  });
+});
+
+test('accueil.html : présentation, trois profils qui mènent à l’outil, silhouette des 360 communes', { skip: sauter }, async () => {
+  await avecAppli(async ({ page }) => {
+    const base = new URL(page.url()).origin;
+    await page.goto(`${base}/accueil.html`);
+    await page.waitForSelector('#carte-corse svg');
+    assert.equal(await page.locator('#carte-corse path').count(), 360);
+    const liens = await page.$$eval('a.profil', (a) => a.map((x) => x.getAttribute('href')));
+    assert.deepEqual(liens, ['index.html?profil=citoyen', 'index.html?profil=decideur', 'index.html?profil=chercheur']);
+    await page.click('a[data-profil="chercheur"]');
+    await page.waitForSelector('.profil-bandeau');
+    assert.equal(await page.getAttribute('body', 'data-profil'), 'chercheur');
+    await page.click('.profil-bandeau a');
+    await page.waitForSelector('a.profil');
+    assert.ok(page.url().endsWith('/accueil.html'));
+  });
+});
+
+test('identité visuelle des dimensions : fiche groupée Opp / Cho / Vec (4 + 2 + 4 indicateurs, couleurs de l’accueil), tableau de comparaison et onglets des cartes', { skip: sauter }, async () => {
+  for (const profil of ['citoyen', 'decideur']) {
+    await avecAppli(async ({ page, nouvellesErreurs }) => {
+      await ouvrirCommune(page, 'Corte');
+      const titres = await page.$$eval('#resultCommune li.dimension-titre', (l) => l.map((x) => x.textContent.trim()));
+      assert.deepEqual(titres, ['OppOpportunités', 'ChoChoix', 'VecVécu'], profil);
+      const parDim = await page.$$eval('#resultCommune .indicateur-row', (l) => l.map((x) => (x.className.match(/dim-(opp|cho|vec)/) || [])[1]));
+      assert.deepEqual(parDim, ['opp', 'opp', 'opp', 'opp', 'cho', 'cho', 'vec', 'vec', 'vec', 'vec'], profil);
+      const couleurs = await page.$$eval('#resultCommune li.dimension-titre .dimension-pastille', (l) => l.map((x) => getComputedStyle(x).backgroundColor));
+      assert.deepEqual(couleurs, ['rgb(74, 144, 226)', 'rgb(229, 162, 58)', 'rgb(58, 165, 122)'], 'mêmes couleurs que accueil.html');
+      await page.click('#resultCommune .panneau-onglet[data-volet="comparer"]');
+      await page.selectOption('#communeSelectComparaison', 'Ajaccio');
+      await page.click('#validerComparaison');
+      const lignes = await page.$$eval('#comparaisonCommune table tbody tr[class*="dim-"]', (l) => l.length);
+      assert.equal(lignes, 10, 'une ligne colorée par indicateur ; la ligne OppChoVec ne l’est pas');
+      for (const t of ['opp', 'cho', 'vec']) {
+        const avant = await page.$eval(`#tab-${t}`, (b) => getComputedStyle(b, '::before').backgroundColor);
+        assert.notEqual(avant, 'rgba(0, 0, 0, 0)', `pastille sur l’onglet ${t}`);
+      }
+      assert.deepEqual(nouvellesErreurs(), []);
+    }, { profil });
+  }
+});
+
+test('en-tête des indicateurs : signification en titre (citoyen, décideur) ou après le nom (chercheur) ; la valeur de Cho1 passe à la ligne sans être coupée', { skip: sauter }, async () => {
+  const attendus = { citoyen: ['Éducation', 'Opp1'], decideur: ['Éducation', 'Opp1'], chercheur: ['Indicateur Opp1', 'Éducation'] };
+  for (const [profil, [titre, second]] of Object.entries(attendus)) {
+    await avecAppli(async ({ page, nouvellesErreurs }) => {
+      await ouvrirCommune(page, 'Corte');
+      const entete = page.locator('#resultCommune .indicateur-row').first().locator('.indicateur-row-header');
+      assert.equal((await entete.locator('strong.indicateur-nom').innerText()).trim(), titre, profil);
+      assert.equal((await entete.locator('.indicateur-code, .indicateur-sens').innerText()).replace(/^·\s*/, '').trim(), second, profil);
+      const cho1 = await page.$eval('#Indicateur_Cho1_val', (s) => ({ texte: s.textContent, deborde: s.scrollWidth > s.clientWidth + 1, hauteur: s.getBoundingClientRect().height }));
+      assert.match(cho1.texte, /habitants en quartier prioritaire/);
+      assert.equal(cho1.deborde, false, `${profil} : valeur de Cho1 non coupée`);
+      await page.click('#resultCommune .panneau-onglet[data-volet="comparer"]');
+      await page.selectOption('#communeSelectComparaison', 'Ajaccio');
+      await page.click('#validerComparaison');
+      const premiere = await page.$eval('#comparaisonCommune table tbody tr td', (td) => td.textContent.replace(/\s+/g, ' ').trim());
+      assert.ok(premiere.startsWith(titre), `${profil} : tableau « ${premiere} »`);
+      assert.deepEqual(nouvellesErreurs(), []);
+    }, { profil });
+  }
+});

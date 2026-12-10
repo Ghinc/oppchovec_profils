@@ -2686,6 +2686,29 @@ function titreIndicateurHtml(indicateur) {
   return t ? `<span class="indicateur-titre" title="${t[1].replace(/"/g, '&quot;')}">${t[0]}</span>` : '';
 }
 
+// Profils citoyen et décideur : la signification (« Éducation ») est le titre et le code (« Opp1 ») passe en petit ; chercheur et sans profil : l'inverse
+function profilSensDabord() {
+  const p = typeof document !== 'undefined' && document.body ? document.body.getAttribute('data-profil') : null;
+  return p === 'citoyen' || p === 'decideur';
+}
+// Première colonne d'un tableau de comparaison : même ordre que dans la fiche
+function libelleTableauIndicateur(indicateur) {
+  const t = TITRES_INDICATEURS[indicateur], code = indicateur.replace('Indicateur_', '');
+  if (!t) return indicateur.replace('_', ' ');
+  return profilSensDabord() ? `<span class="tableau-sens">${t[0]}</span> <span class="indicateur-code">${code}</span>`
+    : `${indicateur.replace('_', ' ')} <span class="tableau-sens-secondaire">${t[0]}</span>`;
+}
+// En-tête d'un indicateur dans une fiche : nom principal, bouton d'information éventuel, nom secondaire (la valeur suit, sur sa propre ligne)
+function enteteIndicateurHtml(indicateur, boutonInfo = '') {
+  const t = TITRES_INDICATEURS[indicateur];
+  const code = indicateur.replace('Indicateur_', '');
+  if (!t) return `<strong class="indicateur-nom">${indicateur.replace('_', ' ')}</strong>${boutonInfo}`;
+  const bulle = ` title="${t[1].replace(/"/g, '&quot;')}"`;
+  return profilSensDabord()
+    ? `<strong class="indicateur-nom indicateur-nom-sens"${bulle}>${t[0]}</strong>${boutonInfo}<span class="indicateur-code" title="Indicateur ${code}">${code}</span>`
+    : `<strong class="indicateur-nom">${indicateur.replace('_', ' ')}</strong>${boutonInfo}<span class="indicateur-sens"${bulle}>${t[0]}</span>`;
+}
+
 // Population (recensement 2023) et foyers fiscaux de la commune, d'après details_calcul.json ; avertissement sous 100 habitants
 // (même seuil que l'onglet Évolution) et quand le revenu est la moyenne départementale (secret statistique).
 const SEUIL_PETITE_COMMUNE = 100;
@@ -2790,26 +2813,33 @@ function afficherCommune(communeNom) {
 
   const horsEchelle = valeurIndice > 10 ? ' <em>(au-delà de la meilleure commune corse)</em>'
                     : valeurIndice < 0 ? ' <em>(en deçà de la plus faible commune corse)</em>' : '';
+  const simple = profilCitoyen();      // profil citoyen : lecture seule (ni curseurs, ni simulation, ni pondérations, ni détail des calculs)
   let indicateursHTML = `
     <p><strong>Commune :</strong> ${communeNom}</p>
     <p><strong>OppChoVec :</strong> ${valeurIndice.toFixed(2)}/10${horsEchelle}</p>
-    ${typeof htmlFourchetteRang === 'function' ? htmlFourchetteRang(communeNom) : ''}
+    ${!simple && typeof htmlFourchetteRang === 'function' ? htmlFourchetteRang(communeNom) : ''}
     ${htmlPopulationCommune(communeNom)}
     ${htmlResumeCommune(commune, communeNom)}
     <h4>Indicateurs :</h4>
-    <p class="sliders-legende">0 % = valeur la plus basse observée en Corse, 100 % = la plus haute · ▾ = valeur d'origine</p>
+    <p class="sliders-legende">0 % = valeur la plus basse observée en Corse, 100 % = la plus haute${simple ? '' : ' · ▾ = valeur d’origine'}</p>
     <ul>
   `;
 
+  let dimensionPrecedente = null;
   for (const [nomIndicateur, valeur] of Object.entries(commune)) {
+    const dim = dimensionIndicateur(nomIndicateur);
+    if (dim && dim !== dimensionPrecedente) indicateursHTML += htmlTitreDimension(dim);     // « Opp — Opportunités », puis Cho, puis Vec
+    dimensionPrecedente = dim;
     const pct = pctDepuisValeur(nomIndicateur, valeur);
     const pctOrigine = pctDepuisValeur(nomIndicateur, indicateursOrigine[communeNom]?.[nomIndicateur]);
     const lang = langueFrancais ? 'fr' : 'en';
     const description = traductions[lang].descriptions[nomIndicateur] || descriptionsIndicateurs[nomIndicateur] || "No description available.";
     const decompose = estDecompose(nomIndicateur, communeNom);
 
-    // Indicateur décomposé : jauge en lecture seule + un slider par sous-composante
-    const controle = decompose ? `
+    // Indicateur décomposé : jauge en lecture seule + un slider par sous-composante ; profil citoyen : jauge seule pour tous
+    const controle = simple ? `
+        <div class="slider-wrap"><div class="jauge-indicateur"><div class="jauge-remplie" id="${nomIndicateur}_jauge" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div></div>
+        <div class="slider-echelle">${libelleEchelle(nomIndicateur)}</div>` : decompose ? `
         <div class="slider-wrap">
           ${pctOrigine === null ? '' : `<span class="slider-origine" style="--p:${pctOrigine}" title="Valeur d'origine"></span>`}
           <div class="jauge-indicateur"><div class="jauge-remplie" id="${nomIndicateur}_jauge" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>
@@ -2828,52 +2858,97 @@ function afficherCommune(communeNom) {
         <div class="slider-echelle">${libelleEchelle(nomIndicateur)}</div>`;
 
     indicateursHTML += `
-      <li class="indicateur-row${decompose ? ' indicateur-decompose' : ''}">
+      <li class="indicateur-row${decompose ? ' indicateur-decompose' : ''}${classeDimension(nomIndicateur)}">
         <div class="indicateur-row-header">
-          <strong>${nomIndicateur.replace('_', ' ')}</strong>
-          <button class="info-button" data-indicator="${nomIndicateur}" onclick="toggleIndicatorInfo(event, '${nomIndicateur}')" aria-label="Information">
-            🛈
-          </button>
-          ${titreIndicateurHtml(nomIndicateur)}
-          <span id="${nomIndicateur}_val">${decompose ? libelleIndicateurDecompose(nomIndicateur, valeur) : libelleSlider(nomIndicateur, valeur)}</span>
+          ${enteteIndicateurHtml(nomIndicateur, `<button class="info-button" data-indicator="${nomIndicateur}" onclick="toggleIndicatorInfo(event, '${nomIndicateur}')" aria-label="Information">🛈</button>`)}
+          <span class="indicateur-valeur" id="${nomIndicateur}_val">${decompose ? libelleIndicateurDecompose(nomIndicateur, valeur) : libelleSlider(nomIndicateur, valeur)}</span>
         </div>
         <div id="info-${nomIndicateur}" class="indicator-info-box" style="display: none;">
           <button class="info-close-button" onclick="closeIndicatorInfo('${nomIndicateur}')" aria-label="Close">✕</button>
           <p data-indicator-desc="${nomIndicateur}">${description}</p>
         </div>${controle}
-        ${htmlDetailCalcul(nomIndicateur, communeNom)}
+        ${simple ? '' : htmlDetailCalcul(nomIndicateur, communeNom)}
       </li>`;
   }
 
   indicateursHTML += `
-  </ul>
+  </ul>` + (simple ? '' : `
   ${htmlDetailIndice(communeNom)}
   <div style="display: flex; justify-content: space-between; margin-top: 10px;">
     <button onclick="recalculerIndice('${argJs(communeNom)}')">🔁 Recalculer Indice</button>
     <button onclick="reinitialiserValeurs('${argJs(communeNom)}')">🔄 Réinitialiser</button>
   </div>
-  <div id="message-recalcul" class="message-recalcul" role="status" aria-live="polite" hidden></div>
+  <div id="message-recalcul" class="message-recalcul" role="status" aria-live="polite" hidden></div>`);
 
-   <div style="text-align: center; margin-top: 1em;">
-    <button onclick="afficherComparaison('${argJs(communeNom)}')">📊 Comparer</button>
-  </div>
-
-  <div id="comparaisonCommune" style="display: none; margin-top: 1em;">
-    <h2>3. Sélection commune à comparer</h2>
-    <select id="communeSelectComparaison" style="width:100%; padding:0.5em;">
+  // Volet « Comparer » : le sélecteur est ouvert d'emblée (exactement trois enfants : titre, liste, bouton ; le tableau vient après)
+  const voletComparer = `
+  <div id="comparaisonCommune">
+    <h4>Comparer ${echapperHtml(communeNom)} à :</h4>
+    <select id="communeSelectComparaison" style="width:100%; padding:0.5em;" aria-label="Commune à comparer">
       <option value="">-- Sélectionner une commune --</option>
     </select>
     <button id="validerComparaison" style="margin-top: 0.5em;">Valider la comparaison</button>
-  </div>
-`;
+  </div>`;
 
-  resultDiv.innerHTML = indicateursHTML;
+  voletPourUnite(communeNom);
+  resultDiv.innerHTML = htmlVoletsPanneau(indicateursHTML, voletComparer, 'Comparer à une autre commune');
+  afficherComparaison(communeNom);
+  // comparaison déjà faite depuis cette commune : on la retrouve en revenant sur sa fiche
+  if (comparaisonEnCours && comparaisonEnCours.commune1 === communeNom && indicateursCommune[comparaisonEnCours.commune2]) {
+    document.getElementById('communeSelectComparaison').value = comparaisonEnCours.commune2;
+    afficherResultatComparaison(comparaisonEnCours.commune1, comparaisonEnCours.commune2);
+  }
+}
 
-  // Debug: vérifier que les boutons sont bien dans le DOM
-  console.log('🔍 Nombre de boutons .info-button créés:', document.querySelectorAll('.info-button').length);
-  const buttons = document.querySelectorAll('.info-button');
-  buttons.forEach((btn, index) => {
-    console.log(`Bouton ${index}:`, btn, 'Visible?', btn.offsetWidth > 0 && btn.offsetHeight > 0);
+// ---------- Identité visuelle des trois dimensions (mêmes couleurs que la page d'accueil, voir dashboard.css : .dim-opp, .dim-cho, .dim-vec) ----------
+const NOMS_DIMENSIONS = { opp: 'Opportunités', cho: 'Choix', vec: 'Vécu' };
+function dimensionIndicateur(nom) {        // 'Indicateur_Opp1', 'Opp1', 'Score_Cho', 'vec'… → 'opp' | 'cho' | 'vec' ; l'indice OppChoVec lui-même → ''
+  const s = String(nom);
+  if (/oppchovec/i.test(s)) return '';
+  const m = /(opp|cho|vec)/i.exec(s);
+  return m ? m[1].toLowerCase() : '';
+}
+function classeDimension(nom) { const d = dimensionIndicateur(nom); return d ? ' dim-' + d : ''; }
+function htmlTitreDimension(d) {
+  return `<li class="dimension-titre dim-${d}"><span class="dimension-pastille">${d.charAt(0).toUpperCase() + d.slice(1)}</span>${NOMS_DIMENSIONS[d]}</li>`;
+}
+
+// ---------- Profil choisi sur la page d'accueil (site.js pose body[data-profil]) ----------
+function profilCitoyen() {
+  return typeof document !== 'undefined' && !!document.body && document.body.getAttribute('data-profil') === 'citoyen';
+}
+
+function echapperHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ---------- Onglets du panneau latéral : « Fiche » et « Comparer » ----------
+// Les testeurs (tous profils) ne trouvaient pas le bouton « Comparer », placé tout en bas de la fiche : il devient un onglet en haut du panneau.
+// L'onglet choisi est conservé quand le panneau est redessiné (autre commune, recalcul, changement d'échelle).
+let voletPanneau = 'fiche', unitePanneau = null;
+function voletPourUnite(nom) {      // autre commune (ou EPCI) choisie : retour à la fiche ; même unité redessinée : l'onglet reste
+  if (nom !== unitePanneau) voletPanneau = 'fiche';
+  unitePanneau = nom;
+}
+function htmlVoletsPanneau(fiche, comparer, libelleComparer) {
+  const onglet = (id, lib) => `<button type="button" role="tab" class="panneau-onglet${voletPanneau === id ? ' actif' : ''}" data-volet="${id}" aria-selected="${voletPanneau === id}">${lib}</button>`;
+  const volet = (id, html) => `<div class="panneau-volet" data-volet="${id}" role="tabpanel"${voletPanneau === id ? '' : ' hidden'}>${html}</div>`;
+  return `<div class="panneau-onglets" role="tablist" aria-label="Fiche ou comparaison">${onglet('fiche', '📋 Fiche')}${onglet('comparer', '📊 ' + libelleComparer)}</div>` +
+    volet('fiche', fiche) + volet('comparer', comparer);
+}
+function choisirVoletPanneau(id) {
+  voletPanneau = id;
+  document.querySelectorAll('#resultCommune .panneau-onglet').forEach(b => {
+    const actif = b.dataset.volet === id;
+    b.classList.toggle('actif', actif);
+    b.setAttribute('aria-selected', String(actif));
+  });
+  document.querySelectorAll('#resultCommune .panneau-volet').forEach(v => { v.hidden = v.dataset.volet !== id; });
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('#resultCommune .panneau-onglet') : null;
+    if (b) choisirVoletPanneau(b.dataset.volet);
   });
 }
 
@@ -2886,9 +2961,10 @@ function enGrasSiMeilleur(texte, v, autre) {
 
   function afficherComparaison(communeNom1) {
   const comparaisonDiv = document.getElementById("comparaisonCommune");
+  const select = document.getElementById("communeSelectComparaison");
+  if (!comparaisonDiv || !select) return;       // panneau pas (encore) rendu
   comparaisonDiv.style.display = "block";
 
-  const select = document.getElementById("communeSelectComparaison");
   select.innerHTML = '<option value="">-- Sélectionner une commune --</option>';
 
   // Tri par ordre alphabetique
@@ -2966,9 +3042,9 @@ for (const indicateur in data1) {
   const description = traductions[lang].descriptions[indicateur] || descriptionsIndicateurs[indicateur] || "No description available.";
   if (data2[indicateur] !== undefined) {
     html += `
-      <tr>
+      <tr class="${classeDimension(indicateur).trim()}">
         <td style="position: relative;">
-          ${indicateur.replace('_', ' ')}
+          ${libelleTableauIndicateur(indicateur)}
           <button class="info-button" data-indicator="${indicateur}" onclick="toggleIndicatorInfo(event, '${indicateur}_comp')" aria-label="Information" style="float: right; margin-left: 8px;">
             🛈
           </button>

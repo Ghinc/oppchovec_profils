@@ -2936,3 +2936,119 @@ body.mode-echelle-epci #correlationtab > :not(.epci-indisponible) { display: non
 .resume-titre { font-weight: 600; margin-bottom: 4px; }
 .resume-pct { color: #555; font-size: 12.5px; }
 .resume-note { color: #666; font-size: 12px; }
+
+/* Rappel du profil choisi sur la page d'accueil (site.js) */
+.profil-bandeau {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+  margin-bottom: var(--spacing-md); padding: 0.5rem 0.75rem;
+  background: #eaf2fc; border: 1px solid #c9ddf5; border-radius: var(--border-radius);
+  font-size: 0.9rem; color: var(--text-primary);
+}
+.profil-bandeau a { color: var(--primary-blue-dark); text-decoration: none; white-space: nowrap; }
+.profil-bandeau a:hover { text-decoration: underline; }
+
+/* Onglets du panneau latéral : « Fiche » / « Comparer » (script.js, htmlVoletsPanneau) */
+.panneau-onglets {
+  display: flex; gap: 0.25rem; margin: 0 0 var(--spacing-md);
+  border-bottom: 2px solid var(--border-light);
+}
+.panneau-onglet {
+  flex: 1; margin: 0 0 -2px; padding: 0.6rem 0.5rem;
+  background: transparent; color: var(--text-secondary);
+  border: none; border-bottom: 3px solid transparent; border-radius: 0;
+  font-size: 0.95rem; font-weight: 600; cursor: pointer; box-shadow: none;
+}
+.panneau-onglet:hover { background: var(--bg-hover); color: var(--text-primary); transform: none; box-shadow: none; }
+.panneau-onglet.actif { color: var(--primary-blue-dark); border-bottom-color: var(--primary-blue); background: transparent; }
+.panneau-volet[hidden] { display: none !important; }
+
+/* Profil citoyen : ni pondérations, ni échelle EPCI, ni onglet « Comparer ma commune » (retours des tests utilisateurs) */
+body[data-profil="citoyen"] .pk-info,
+body[data-profil="citoyen"] .echelle-epci,
+body[data-profil="citoyen"] .tab-button[data-tab="comparertab"] { display: none !important; }
+
+/* ============================================
+   IDENTITÉ VISUELLE DES TROIS DIMENSIONS (mêmes couleurs que accueil.html)
+   .dim-opp / .dim-cho / .dim-vec posées par script.js et epci.js (classeDimension)
+   ============================================ */
+:root {
+  --dim-opp: #4a90e2; --dim-opp-fonce: #2f6fb8; --dim-opp-pale: #eaf2fc;
+  --dim-cho: #e5a23a; --dim-cho-fonce: #a86a12; --dim-cho-pale: #fdf3e3;
+  --dim-vec: #3aa57a; --dim-vec-fonce: #237a57; --dim-vec-pale: #e6f5ee;
+}
+.dim-opp { --dim: var(--dim-opp); --dim-fonce: var(--dim-opp-fonce); --dim-pale: var(--dim-opp-pale); }
+.dim-cho { --dim: var(--dim-cho); --dim-fonce: var(--dim-cho-fonce); --dim-pale: var(--dim-cho-pale); }
+.dim-vec { --dim: var(--dim-vec); --dim-fonce: var(--dim-vec-fonce); --dim-pale: var(--dim-vec-pale); }
+
+/* Titre de groupe dans la fiche : pastille « Opp » + nom de la dimension */
+#resultCommune li.dimension-titre, li.dimension-titre {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin: var(--spacing-lg) 0 var(--spacing-xs); padding: 0 0 0.3rem;
+  border-bottom: 2px solid var(--dim);
+  color: var(--dim-fonce); font-weight: 700; font-size: 1rem; list-style: none;
+}
+li.dimension-titre:first-child { margin-top: var(--spacing-xs); }
+.dimension-pastille {
+  display: inline-block; min-width: 2.6em; text-align: center;
+  padding: 0.1rem 0.45rem; border-radius: 999px;
+  background: var(--dim); color: #fff; font-size: 0.8rem; font-weight: 700;
+}
+
+/* Ligne d'un indicateur : liseré et nom dans la couleur de sa dimension */
+.indicateur-row[class*="dim-"] { border-left: 4px solid var(--dim); }
+#resultCommune .indicateur-row[class*="dim-"] .indicateur-row-header > strong:first-child,
+.indicateur-row[class*="dim-"] .indicateur-row-header > strong:first-child { color: var(--dim-fonce); font-weight: 600; }
+.indicateur-row[class*="dim-"] .indicateur-row-header > span { color: var(--dim-fonce); }
+.indicateur-row[class*="dim-"] .jauge-remplie { background: var(--dim); opacity: 0.75; }
+.indicateur-row[class*="dim-"] input[type="range"]::-webkit-slider-thumb { background: var(--dim); }
+.indicateur-row[class*="dim-"] input[type="range"]::-webkit-slider-thumb:hover { background: var(--dim-fonce); }
+.indicateur-row[class*="dim-"] input[type="range"]::-moz-range-thumb { background: var(--dim); }
+.indicateur-row[class*="dim-"] input[type="range"]::-moz-range-thumb:hover { background: var(--dim-fonce); }
+
+/* Tableaux (comparaison de deux communes, fiche et comparaison d'EPCI) : liseré sur la première cellule */
+tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
+
+/* Onglets des cartes Opp, Cho, Vec : pastille de la couleur de la dimension */
+#tab-opp::before, #tab-cho::before, #tab-vec::before {
+  content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.4em;
+  border-radius: 50%; vertical-align: 0.05em;
+}
+#tab-opp::before { background: var(--dim-opp); }
+#tab-cho::before { background: var(--dim-cho); }
+#tab-vec::before { background: var(--dim-vec); }
+
+/* ============================================
+   EN-TÊTE D'UN INDICATEUR (enteteIndicateurHtml) : nom et signification sur la 1re ligne, valeur sur la 2e (retour à la ligne permis)
+   Citoyen / décideur : « Éducation » en titre, « Opp1 » en petit ; chercheur : « Indicateur Opp1 » puis « Éducation » bien lisible
+   ============================================ */
+#resultCommune .indicateur-row-header > strong.indicateur-nom,
+.indicateur-row-header > strong.indicateur-nom {
+  flex: 0 1 auto; min-width: 0;
+  font-size: 14px; font-weight: 600; color: var(--dim-fonce, var(--text-primary));
+}
+#resultCommune .indicateur-row-header > strong.indicateur-nom-sens,
+.indicateur-row-header > strong.indicateur-nom-sens { font-size: 15px; font-weight: 700; cursor: help; }
+.indicateur-row-header > .info-button { margin: 0; flex: 0 0 auto; }
+.indicateur-row-header > .indicateur-sens {
+  flex: 1 1 auto; min-width: 0;
+  font-size: 14px; font-weight: 600; color: var(--text-primary); cursor: help;
+}
+.indicateur-row-header > .indicateur-sens::before { content: "· "; color: var(--text-muted); font-weight: 400; }
+.indicateur-code, .tableau-sens-secondaire {
+  display: inline-block; padding: 0 0.4em; border-radius: 4px;
+  background: var(--dim-pale, var(--bg-hover)); color: var(--dim-fonce, var(--text-secondary));
+  font-size: 11px; font-weight: 600; line-height: 1.6; vertical-align: middle;
+}
+.indicateur-row-header > .indicateur-code { flex: 0 0 auto; margin-right: auto; cursor: help; }
+.tableau-sens { font-weight: 600; }
+/* La valeur occupe toute la 2e ligne et passe à la ligne si elle est longue (Cho1 : « … des habitants en quartier prioritaire ») */
+#resultCommune .indicateur-row-header > .indicateur-valeur,
+.indicateur-row-header > .indicateur-valeur {
+  flex: 1 1 100%; min-width: 0; margin-left: 0;
+  text-align: left; white-space: normal; overflow-wrap: anywhere;
+}
+.indicateur-row-header { justify-content: flex-start; }
+/* l'ancienne règle « .indicateur-row-header > span » (margin-left: auto ; text-align: right) poussait ces éléments à droite */
+.indicateur-row-header > .indicateur-code,
+.indicateur-row-header > .indicateur-sens { margin-left: 0.15rem; text-align: left; min-width: 0; }
+.indicateur-row-header > .indicateur-code { margin-right: auto; }

@@ -16,3 +16,20 @@
   if (window.SITE_COMPARER !== false) return;
   document.querySelectorAll('[data-tab="comparertab"], #comparertab').forEach(function (e) { e.remove(); });
 })();
+
+// Profil choisi sur la page d'accueil (accueil.html → index.html?profil=citoyen|decideur|chercheur).
+// Pour l'instant les trois profils ouvrent le même outil : le profil est noté sur <body data-profil> (pour adapter
+// l'interface plus tard) et rappelé en haut du panneau, avec un lien de retour vers l'accueil.
+(function () {
+  var PROFILS = { citoyen: 'Citoyen·ne', decideur: 'Décideur·se', chercheur: 'Chercheur·se' };
+  var profil = new URLSearchParams(window.location.search).get('profil');
+  if (!PROFILS[profil]) return;
+  document.body.setAttribute('data-profil', profil);
+  var aside = document.querySelector('#app > aside');
+  if (!aside) return;
+  var bandeau = document.createElement('div');
+  bandeau.className = 'profil-bandeau';
+  bandeau.innerHTML = '<span>Profil : <strong>' + PROFILS[profil] + '</strong></span>' +
+    '<a href="accueil.html">← Changer de profil</a>';
+  aside.insertBefore(bandeau, aside.firstChild);
+})();
