@@ -626,6 +626,42 @@ button.small {
   margin: 0 0 var(--spacing-sm);
 }
 
+/* Bouts de la jauge : ▼ moins favorable à gauche, ▲ plus favorable à droite */
+.slider-echelle {
+  display: flex;
+  align-self: stretch;
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.echelle-bout {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.echelle-haut {
+  margin-left: auto;
+  text-align: right;
+}
+
+.echelle-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 8px;
+  line-height: 1;
+  color: #fff;
+}
+
+.echelle-bas .echelle-icone { background: #c0504d; }
+.echelle-haut .echelle-icone { background: #2e8b57; }
+
 /* Indicateur décomposé : jauge en lecture seule, pilotée par les sous-composantes */
 .jauge-indicateur {
   height: 6px;

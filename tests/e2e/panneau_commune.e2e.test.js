@@ -29,7 +29,7 @@ test('panneau commune : 10 indicateurs, curseurs 0-100 %, valeurs brutes, échel
       assert.match(normaliser(await page.locator(`#Indicateur_${id}_val`).innerText()), /^\d+ % de l'échelle corse · valeur : /);
     }
     assert.match(normaliser(await page.locator('#Indicateur_Vec1_val').innerText()), /^33 % de l'échelle corse · valeur : 27 283 €$/);
-    assert.match(normaliser(await page.locator('#resultCommune .indicateur-row', { has: page.locator('#Indicateur_Vec1') }).locator('.slider-echelle').innerText()), /^Corse : 12 746 € → 56 621 €$/);
+    assert.match(normaliser(await page.locator('#resultCommune .indicateur-row', { has: page.locator('#Indicateur_Vec1') }).locator('.slider-echelle').innerText()), /^▼ moins favorable : 12 746 €\s*plus favorable : 56 621 € ▲$/);
     assert.ok(await page.locator('#resultCommune .slider-origine').count() >= 10, 'un repère de valeur d\'origine par indicateur');
     // sous-curseurs : Opp3 (1 curseur + 2 cases), Opp4 (3), Cho1 (1), Vec2 (2), Vec3 (3)
     assert.equal(await page.locator('#resultCommune .sous-composantes input[type=range]').count(), 1 + 3 + 1 + 2 + 3);
@@ -223,7 +223,7 @@ test('fiche : population et foyers fiscaux ; avertissement sous 100 habitants (A
     assert.match(fiche, /Population : [\d ]+ habitants/);
     assert.doesNotMatch(fiche, /Petite commune/);
     const cho1 = normaliser(await page.locator('#resultCommune .indicateur-row', { has: page.locator('#Indicateur_Cho1_jauge') }).locator('.slider-echelle').first().innerText());
-    assert.match(cho1, /^Corse : [\d,]+ % des habitants en quartier prioritaire → 0,0 % des habitants en quartier prioritaire$/, cho1);
+    assert.match(cho1, /^▼ moins favorable : [\d,]+ % des habitants en quartier prioritaire\s*plus favorable : 0,0 % des habitants en quartier prioritaire ▲$/, cho1);
   });
 });
 

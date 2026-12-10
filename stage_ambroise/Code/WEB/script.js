@@ -2342,8 +2342,17 @@ function libelleSlider(indicateur, valeur) {
   return `${pctDepuisValeur(indicateur, valeur).toFixed(0)} ${SUFFIXE_ECHELLE} ${formaterBrut(indicateur, valeur)}`;
 }
 
+// Bouts de la jauge : à gauche la commune corse la moins favorable, à droite la plus favorable (pour tous les indicateurs,
+// une jauge plus remplie est plus favorable ; pour une sous-composante « moins = mieux », le curseur est inversé).
+function htmlBoutsEchelle(valeurGauche, valeurDroite) {
+  return `<span class="echelle-bout echelle-bas" title="Valeur de la commune corse la moins favorable sur ce critère">`
+       + `<span class="echelle-icone" aria-hidden="true">▼</span> moins favorable : ${valeurGauche}</span>`
+       + `<span class="echelle-bout echelle-haut" title="Valeur de la commune corse la plus favorable sur ce critère">`
+       + `plus favorable : ${valeurDroite} <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
+}
+
 function libelleEchelle(indicateur) {
-  return `Corse : ${formaterBrut(indicateur, bornesRef.min[indicateur])} → ${formaterBrut(indicateur, bornesRef.max[indicateur])}`;
+  return htmlBoutsEchelle(formaterBrut(indicateur, bornesRef.min[indicateur]), formaterBrut(indicateur, bornesRef.max[indicateur]));
 }
 
 // Valeur brute lue sur le slider ; tant qu'il n'a pas bougé, on garde la valeur exacte (pas d'arrondi).
@@ -2585,8 +2594,8 @@ function htmlSousComposantes(indicateur, communeNom) {
         <div class="slider-echelle">${constante
           ? `Identique pour toutes les communes corses (${formaterValeur(meta, bornes.min)})`
           : meta.inverse
-            ? `Corse : ${formaterValeur(meta, bornes.max)} → ${formaterValeur(meta, bornes.min)}`
-            : `Corse : ${formaterValeur(meta, bornes.min)} → ${formaterValeur(meta, bornes.max)}`}</div>
+            ? htmlBoutsEchelle(formaterValeur(meta, bornes.max), formaterValeur(meta, bornes.min))
+            : htmlBoutsEchelle(formaterValeur(meta, bornes.min), formaterValeur(meta, bornes.max))}</div>
       </div>`;
   }
   return html + '</div>';
@@ -2821,7 +2830,7 @@ function afficherCommune(communeNom) {
     ${htmlPopulationCommune(communeNom)}
     ${htmlResumeCommune(commune, communeNom)}
     <h4>Indicateurs :</h4>
-    <p class="sliders-legende">0 % = valeur la plus basse observée en Corse, 100 % = la plus haute${simple ? '' : ' · ▾ = valeur d’origine'}</p>
+    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼, 0 %) et la plus favorable (▲, 100 %)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
     <ul>
   `;
 

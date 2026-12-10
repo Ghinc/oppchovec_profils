@@ -74,7 +74,7 @@ test('formats d\'affichage : valeur brute avec son unité', async () => {
   assert.equal(f('Cho1', 1), '0,0 % des habitants en quartier prioritaire');
   assert.equal(f('Opp3', 0.9560499), '0,956');
   assert.match(normaliser(app.ev("libelleSlider('Indicateur_Vec1', 20530)")), /^18 % de l'échelle corse · valeur : 20 530 €$/);
-  assert.match(normaliser(app.ev("libelleEchelle('Indicateur_Vec1')")), /^Corse : 12 746 € → 56 621 €$/);
+  assert.match(normaliser(app.ev("libelleEchelle('Indicateur_Vec1')").replace(/<[^>]+>/g, '')), /^▼ moins favorable : 12 746 €plus favorable : 56 621 € ▲$/);
 });
 
 test('META_INDICATEURS couvre exactement les 10 indicateurs', async () => {
