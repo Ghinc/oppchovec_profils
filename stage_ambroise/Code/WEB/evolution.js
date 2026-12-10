@@ -452,7 +452,7 @@ const EVOLUTION_SOURCES_COURT = {
 
 function evolutionBadge(texte) {
     const t = evolutionEchapper(texte);
-    return `<span class="evolution-src" tabindex="0" role="note" aria-label="${t}" data-src="${t}">ⓘ</span>`;
+    return `<span class="evolution-src" tabindex="0" role="note" aria-label="${t}" data-src="${t}">?</span>`;
 }
 
 // Source d'un indicateur aux deux dates

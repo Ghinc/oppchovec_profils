@@ -264,7 +264,7 @@ function ajouterMillesime(carte) {
     const bulle = L.DomUtil.create('span', 'millesime-info', div);
     bulle.id = 'millesime-carte-info';
     bulle.setAttribute('role', 'tooltip');
-    bulle.textContent = "Millésime de la carte : sources officielles de 2023 à 2025 (recensement 2023, ARCEP et équipements 2024, revenus 2024). La provenance et l'année de chaque indicateur sont dans l'infobulle ⓘ de l'indicateur.";
+    bulle.textContent = "Millésime de la carte : sources officielles de 2023 à 2025 (recensement 2023, ARCEP et équipements 2024, revenus 2024). La provenance et l'année de chaque indicateur sont dans l'bouton « ? Définition » de l'indicateur.";
     L.DomEvent.disableClickPropagation(div);
 }
 
@@ -590,6 +590,15 @@ function toggleIndicatorInfo(event, indicatorId) {
             infoBox.style.display = isHidden ? 'block' : 'none';
         }
     }
+    const ouvert = indicatorId.includes('_comp')
+        ? document.getElementById(`info-row-${indicatorId}`)?.style.display !== 'none'
+        : document.getElementById(`info-${indicatorId}`)?.style.display !== 'none';
+    majBoutonsDefinition(indicatorId, ouvert);
+}
+
+// État du bouton « ? Définition » (ouvert / fermé) : couleur inversée quand la définition est affichée
+function majBoutonsDefinition(indicatorId, ouvert) {
+    document.querySelectorAll(`.info-button[onclick*="'${indicatorId}'"]`).forEach(b => b.setAttribute('aria-expanded', String(ouvert)));
 }
 
 function closeIndicatorInfo(indicatorId) {
@@ -606,6 +615,7 @@ function closeIndicatorInfo(indicatorId) {
             infoBox.style.display = 'none';
         }
     }
+    majBoutonsDefinition(indicatorId, false);
 }
 
 // Rendre une div Leaflet draggable (légende déplaçable)
@@ -2869,7 +2879,7 @@ function afficherCommune(communeNom) {
     indicateursHTML += `
       <li class="indicateur-row${decompose ? ' indicateur-decompose' : ''}${classeDimension(nomIndicateur)}">
         <div class="indicateur-row-header">
-          ${enteteIndicateurHtml(nomIndicateur, `<button class="info-button" data-indicator="${nomIndicateur}" onclick="toggleIndicatorInfo(event, '${nomIndicateur}')" aria-label="Information">🛈</button>`)}
+          ${enteteIndicateurHtml(nomIndicateur, `<button class="info-button" data-indicator="${nomIndicateur}" onclick="toggleIndicatorInfo(event, '${nomIndicateur}')" aria-label="Définition de l’indicateur" aria-expanded="false" title="Afficher la définition et la source de l’indicateur"><span class="aide-icone" aria-hidden="true">?</span>Définition</button>`)}
           <span class="indicateur-valeur" id="${nomIndicateur}_val">${decompose ? libelleIndicateurDecompose(nomIndicateur, valeur) : libelleSlider(nomIndicateur, valeur)}</span>
         </div>
         <div id="info-${nomIndicateur}" class="indicator-info-box" style="display: none;">
@@ -3054,8 +3064,7 @@ for (const indicateur in data1) {
       <tr class="${classeDimension(indicateur).trim()}">
         <td style="position: relative;">
           ${libelleTableauIndicateur(indicateur)}
-          <button class="info-button" data-indicator="${indicateur}" onclick="toggleIndicatorInfo(event, '${indicateur}_comp')" aria-label="Information" style="float: right; margin-left: 8px;">
-            🛈
+          <button class="info-button" data-indicator="${indicateur}" onclick="toggleIndicatorInfo(event, '${indicateur}_comp')" aria-label="Définition de l’indicateur" aria-expanded="false" style="float: right; margin-left: 8px;"><span class="aide-icone" aria-hidden="true">?</span>Définition
           </button>
         </td>
         <td>${enGrasSiMeilleur(data1[indicateur].toFixed(2), data1[indicateur], data2[indicateur])}</td>

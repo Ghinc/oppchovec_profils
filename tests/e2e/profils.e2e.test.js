@@ -110,7 +110,7 @@ test('identité visuelle des dimensions : fiche groupée Opp / Cho / Vec (4 + 2 
       const parDim = await page.$$eval('#resultCommune .indicateur-row', (l) => l.map((x) => (x.className.match(/dim-(opp|cho|vec)/) || [])[1]));
       assert.deepEqual(parDim, ['opp', 'opp', 'opp', 'opp', 'cho', 'cho', 'vec', 'vec', 'vec', 'vec'], profil);
       const couleurs = await page.$$eval('#resultCommune li.dimension-titre .dimension-pastille', (l) => l.map((x) => getComputedStyle(x).backgroundColor));
-      assert.deepEqual(couleurs, ['rgb(74, 144, 226)', 'rgb(229, 162, 58)', 'rgb(58, 165, 122)'], 'mêmes couleurs que la page d’accueil');
+      assert.deepEqual(couleurs, ['rgb(47, 111, 184)', 'rgb(138, 84, 9)', 'rgb(35, 122, 87)'], 'variantes foncées des couleurs de l’accueil (texte blanc lisible, contraste ≥ 4,5:1)');
       await page.click('#resultCommune .panneau-onglet[data-volet="comparer"]');
       await page.selectOption('#communeSelectComparaison', 'Ajaccio');
       await page.click('#validerComparaison');

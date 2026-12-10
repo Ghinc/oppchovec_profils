@@ -29,7 +29,7 @@ function comparerCalcul() {
 }
 
 function comparerInfoHtml() {
-    return `<span class="rang-info" tabindex="0" role="button" aria-label="Que signifie la sensibilité aux pondérations ?">ⓘ<span class="rang-info-bulle" role="tooltip">${COMPARER_INFOBULLE}</span></span>`;
+    return `<span class="rang-info" tabindex="0" role="button" aria-label="Que signifie la sensibilité aux pondérations ?"><span class="aide-icone" aria-hidden="true">?</span><span class="rang-info-bulle" role="tooltip">${COMPARER_INFOBULLE}</span></span>`;
 }
 
 // « 47e sur 360 ; sensibilité aux pondérations : entre la 30e et la 110e place » (+ infobulle)

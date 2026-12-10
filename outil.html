@@ -46,7 +46,7 @@
       <div class="tabs-container">
         <!-- Infobulle des pondérations (valeurs renseignées par majAffichagePk) -->
         <div class="pk-info" tabindex="0" aria-label="Pondérations des dimensions dans le score OppChoVec">
-          <span class="pk-info-icone">🛈 Pondérations</span>
+          <span class="pk-info-icone"><span class="aide-icone" aria-hidden="true">?</span> Pondérations</span>
           <div class="pk-info-bulle" role="tooltip">
             <strong>Poids de chaque dimension dans le score OppChoVec</strong>
             <div id="pk-values-display"></div>
@@ -84,7 +84,7 @@
         <div class="tab-content" id="dominancetab">
           <div class="dominance-entete">
             <strong>Dominance : couches de non-dominance</strong>
-            <span class="dominance-info" tabindex="0" role="button" aria-label="Comment lire cette carte">ⓘ Comment lire cette carte
+            <span class="dominance-info" tabindex="0" role="button" aria-label="Comment lire cette carte"><span class="aide-icone" aria-hidden="true">?</span>Comment lire cette carte
           <div class="dominance-intro" role="tooltip">
             <p>Une commune en domine une autre lorsqu'elle fait au moins aussi bien sur les trois dimensions (opportunités, choix, vécu) et mieux sur au moins une. Cette lecture ne dépend d'aucune pondération : si une commune en domine une autre, elle passera toujours devant elle, quelle que soit l'importance accordée à chaque dimension.</p>
             <p>Deux communes qui ne se dominent pas ne peuvent pas être départagées sans décider laquelle des dimensions compte le plus. Leur ordre dans le score OppChoVec dépend alors de ce choix.</p>
@@ -137,7 +137,7 @@
         <div class="tab-content" id="epcitab">
           <div class="epci-entete">
             <strong class="epci-titre">Indice par intercommunalité (EPCI)</strong>
-            <span class="epci-info" tabindex="0" role="button" aria-label="Comment sont agrégés les EPCI">ⓘ
+            <span class="epci-info" tabindex="0" role="button" aria-label="Comment sont agrégés les EPCI">?
               <span class="epci-info-texte" role="tooltip">
                 Chaque indicateur est agrégé par EPCI, puis passe par la même chaîne de calcul que les communes (mêmes bornes, mêmes pondérations p<sub>k</sub>, même échelle 0-10, mêmes classes de Jenks) : un EPCI est directement comparable à une commune.
                 <strong>Pro rata du nombre d'habitants</strong> : moyenne des communes pondérée par leur population <em>au millésime de chaque indicateur</em> (2023 pour tous les indicateurs issus du recensement, pour Opp4, Vec1 et Vec4 — dernière population publiée —, et 2020 pour Cho1).
@@ -173,7 +173,7 @@
         <div class="tab-content" id="evolutiontab">
           <div class="evolution-entete">
             <strong class="evolution-titre-onglet">Évolution 2016 → 2021</strong>
-            <span class="evolution-info" tabindex="0" role="button" aria-label="À savoir avant de lire ces cartes">ⓘ
+            <span class="evolution-info" tabindex="0" role="button" aria-label="À savoir avant de lire ces cartes">?
               <span class="evolution-info-texte" role="tooltip">
                 Indice OppChoVec <em>comparable dans le temps</em> : mêmes sources, mêmes définitions et même échelle pour les deux années, mais
                 <strong>10 indicateurs sur 10</strong>, recalculés avec des sources disponibles aux deux dates : ce n'est donc pas exactement l'indice des autres onglets. Opp4 (connectivité) est la moyenne de la 4G (population couverte par au moins un opérateur, cartes ARCEP de mars 2017 et de décembre 2021), du débit de 30 Mbit/s et de la fibre (locaux éligibles). Opp1 est ici un niveau de diplôme sur 4 niveaux. Cho1 utilise la géographie des quartiers prioritaires de 2015 aux deux dates (population de 2013 et de 2018). Opp3 suit la formule de l'article ((v + g + h) ÷ 3), mais aucune donnée d'arrêts n'est datée de 2016 ni de 2021 : g reprend les arrêts de car et les gares de 2026 et h les trois réseaux de bus qui existaient aux deux dates (Ajaccio, Bastia, Porto-Vecchio), si bien qu'Opp3 n'évolue que par la part des ménages motorisés. Vec1 est le revenu fiscal moyen par foyer fiscal (DGFiP) en euros courants (non corrigés de l'inflation, d'où une hausse de Vec en grande partie nominale) ; pour 14 communes sous secret statistique il prend la valeur de leur département.
@@ -202,9 +202,9 @@
             </span>
           </div>
           <div class="evolution-cartes" id="evolution-cartes">
-            <div class="evolution-carte" data-carte="a0"><h4><span id="evolution-titre-a0">2016</span><button type="button" class="evolution-loupe" data-carte="a0" title="Agrandir cette carte" aria-label="Agrandir la carte 2016">🔍</button><button type="button" class="evolution-bouton-source" data-carte="a0" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false">ⓘ</button><div class="evolution-popover evolution-source-popover" id="evolution-source-a0" hidden></div></h4><div id="map-evolution-a0" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-a0" class="evolution-legende"></div></div></div>
-            <div class="evolution-carte" data-carte="a1"><h4><span id="evolution-titre-a1">2021</span><button type="button" class="evolution-loupe" data-carte="a1" title="Agrandir cette carte" aria-label="Agrandir la carte 2021">🔍</button><button type="button" class="evolution-bouton-source" data-carte="a1" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false">ⓘ</button><div class="evolution-popover evolution-source-popover" id="evolution-source-a1" hidden></div></h4><div id="map-evolution-a1" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-annees" class="evolution-legende"></div></div></div>
-            <div class="evolution-carte" data-carte="variation"><h4><span>Évolution</span><button type="button" class="evolution-loupe" data-carte="variation" title="Agrandir cette carte" aria-label="Agrandir la carte d'évolution">🔍</button><button type="button" class="evolution-bouton-source" data-carte="variation" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false">ⓘ</button><div class="evolution-popover evolution-source-popover" id="evolution-source-variation" hidden></div></h4><div id="map-evolution-variation" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-variation" class="evolution-legende"></div></div></div>
+            <div class="evolution-carte" data-carte="a0"><h4><span id="evolution-titre-a0">2016</span><button type="button" class="evolution-loupe" data-carte="a0" title="Agrandir cette carte" aria-label="Agrandir la carte 2016">🔍</button><button type="button" class="evolution-bouton-source" data-carte="a0" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false"><span class="aide-icone" aria-hidden="true">?</span> Sources</button><div class="evolution-popover evolution-source-popover" id="evolution-source-a0" hidden></div></h4><div id="map-evolution-a0" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-a0" class="evolution-legende"></div></div></div>
+            <div class="evolution-carte" data-carte="a1"><h4><span id="evolution-titre-a1">2021</span><button type="button" class="evolution-loupe" data-carte="a1" title="Agrandir cette carte" aria-label="Agrandir la carte 2021">🔍</button><button type="button" class="evolution-bouton-source" data-carte="a1" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false"><span class="aide-icone" aria-hidden="true">?</span> Sources</button><div class="evolution-popover evolution-source-popover" id="evolution-source-a1" hidden></div></h4><div id="map-evolution-a1" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-annees" class="evolution-legende"></div></div></div>
+            <div class="evolution-carte" data-carte="variation"><h4><span>Évolution</span><button type="button" class="evolution-loupe" data-carte="variation" title="Agrandir cette carte" aria-label="Agrandir la carte d'évolution">🔍</button><button type="button" class="evolution-bouton-source" data-carte="variation" title="D'où viennent les données de cette carte ?" aria-label="Provenance des données de cette carte" aria-expanded="false"><span class="aide-icone" aria-hidden="true">?</span> Sources</button><div class="evolution-popover evolution-source-popover" id="evolution-source-variation" hidden></div></h4><div id="map-evolution-variation" class="map"></div><div class="evolution-legende-carte"><div id="evolution-legende-variation" class="evolution-legende"></div></div></div>
           </div>
           <div class="evolution-bas">
             <div id="evolution-fiche" class="evolution-fiche"><p class="evolution-avertissement">Indice recalculé avec des sources disponibles en 2016 et en 2021 pour être comparable dans le temps : ses valeurs ne sont pas celles des autres onglets (2024).</p><span class="evolution-petit">Choisissez une commune dans la liste ou cliquez sur la carte pour voir ses valeurs en 2016 et 2021.</span></div>

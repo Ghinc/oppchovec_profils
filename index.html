@@ -9,6 +9,8 @@
       --bleu: #4a90e2; --bleu-fonce: #357abd; --bleu-pale: #eaf2fc;
       --fond: #f5f7fa; --carte: #ffffff; --texte: #2c3e50; --texte-2: #5a6c7d; --bordure: #e1e8ed;
       --opp: #4a90e2; --cho: #e5a23a; --vec: #3aa57a;
+      /* variantes pour du texte (contraste ≥ 4,5:1 sur le fond) et pour le bouton « Entrer » (texte blanc) */
+      --opp-texte: #2b6cb0; --cho-texte: #8a5409; --vec-texte: #23784f; --bouton: #2b6cb0;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -20,7 +22,7 @@
     .entete { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2.5rem; align-items: center; padding: 3rem 0 2rem; }
     .surtitre { text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; color: var(--texte-2); margin: 0 0 .5rem; }
     h1 { font-size: 2.6rem; margin: 0 0 .75rem; line-height: 1.15; }
-    h1 .o { color: var(--opp); } h1 .c { color: var(--cho); } h1 .v { color: var(--vec); }
+    h1 .o { color: var(--opp-texte); } h1 .c { color: var(--cho-texte); } h1 .v { color: var(--vec-texte); }
     .chapo { font-size: 1.15rem; color: var(--texte-2); margin: 0 0 1.25rem; max-width: 36em; }
     .chiffres { display: flex; gap: 1.75rem; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
     .chiffres li { display: flex; flex-direction: column; }
@@ -55,7 +57,7 @@
     .profil .question { font-style: italic; margin: 0 0 .9rem; }
     .profil ul { margin: 0 0 1.25rem; padding-left: 1.1rem; font-size: .93rem; flex: 1; }
     .profil li { margin: .2rem 0; }
-    .profil .entrer { align-self: flex-start; background: var(--bleu); color: #fff; border-radius: 6px; padding: .55rem 1rem; font-weight: 600; font-size: .95rem; }
+    .profil .entrer { align-self: flex-start; background: var(--bouton); color: #fff; border-radius: 6px; padding: .55rem 1rem; font-weight: 600; font-size: .95rem; }
     .profil:hover .entrer { background: var(--bleu-fonce); }
     .indication { color: var(--texte-2); font-size: .9rem; margin: .9rem 0 0; }
 
