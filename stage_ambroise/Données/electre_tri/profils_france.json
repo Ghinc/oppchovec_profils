@@ -1,0 +1,150 @@
+{
+ "description": "Profils des classes d'ELECTRE TRI : quartiles (Q1, médiane, Q3) de chaque indicateur sur les communes de France métropolitaine, non pondérées par la population.",
+ "calcule_le": "2026-11-04",
+ "population_de_reference": "communes de France métropolitaine (codes hors 97x et 98x) ; les effectifs diffèrent légèrement d'un indicateur à l'autre (géographies de millésimes différents, moins de 1 %)",
+ "scripts": "Code/Python/construire_electre_tri.py lit ce fichier ; les quartiles ont été calculés hors dépôt (fichiers nationaux INSEE, ARCEP, DGFiP, BPE : C:/These/Données2/medianes_france)",
+ "profils": {
+  "Opp1": {
+   "n": 34740,
+   "q1": 3.2825016523814887,
+   "mediane": 3.5311646033421376,
+   "q3": 3.8040250987312874,
+   "provenance": "INSEE, recensement 2023, base communale « Diplômes - Formation » (niveau moyen des 18 ans et plus non scolarisés, 7 niveaux)"
+  },
+  "Opp2": {
+   "n": 34702,
+   "q1": 0.637685784373786,
+   "mediane": 0.7321296824630573,
+   "q3": 0.8027379597553141,
+   "provenance": "INSEE, recensement 2023 : base communale « Évolution et structure de la population » (diversité de nuit, 8 catégories socioprofessionnelles des habitants) et fichier détail « Mobilités professionnelles » (diversité de jour : actifs à leur commune de travail et retraités) ; Opp2 = moyenne des deux, chacune égale à 1 moins le Theil rapporté à son maximum"
+  },
+  "Opp3": {
+   "n": 34740,
+   "q1": 0.318473495980165,
+   "mediane": 0.6062398214696705,
+   "q3": 0.6484848484848484,
+   "provenance": "Opp3 = (v + g + h) / 3 (article EPS, opp3_acces.py) : v = part des ménages avec voiture (INSEE, recensement 2023) ; g = au moins un arrêt d'un flux local non urbain (export « Arrêts de transport en France » du 13 janvier 2026 ; Corse : cars interurbains et chemins de fer de la Corse) ; h = 1 pour les 4 villes corses à réseau de bus urbain, 0 ailleurs (non mesuré hors Corse)"
+  },
+  "Opp4": {
+   "n": 34770,
+   "q1": 92.74732937912854,
+   "mediane": 96.82056741143705,
+   "q3": 98.63945578231294,
+   "provenance": "(4G au moins un opérateur + débit >= 30 Mbit/s + fibre) / 3 : ARCEP T4 2024, couvertures théoriques x grille INSEE Filosofi 2021 (200 m) ; ARCEP « Ma connexion internet » T4 2024"
+  },
+  "Cho1": {
+   "n": 34746,
+   "q1": 1.0,
+   "mediane": 1.0,
+   "q3": 1.0,
+   "provenance": "INSEE, population municipale en quartier prioritaire 2024 / population municipale 2020 (Cho1 = exp(- part) ; 1 sans quartier) : Q1 = médiane = Q3 = 1"
+  },
+  "Cho2": {
+   "n": 34740,
+   "q1": 92.48554913294798,
+   "mediane": 94.51583492778175,
+   "q3": 95.83761488575135,
+   "provenance": "INSEE, recensement 2023, tables NAT1 et POP1 (part des Français de 18 ans et plus parmi la population de 16 ans et plus, guide BRRISE 2020 ; étrangers de 18-24 ans selon la structure d'âge de la commune), recalculé le 2026-11-04"
+  },
+  "Vec1": {
+   "n": 35025,
+   "q1": 26590.244680851065,
+   "mediane": 30522.67127071823,
+   "q3": 35627.58921161826,
+   "provenance": "DGFiP, IRCOM revenus 2024 (revenu fiscal moyen par foyer fiscal ; secret statistique : moyenne du département)"
+  },
+  "Vec2": {
+   "n": 34740,
+   "q1": 0.7561682213974958,
+   "mediane": 0.79157485154649,
+   "q3": 0.8088852872955639,
+   "provenance": "INSEE, recensement 2023, base « Logement » ((exp(-personnes par pièce) + part de maisons) / 2)"
+  },
+  "Vec3": {
+   "n": 34739,
+   "q1": 0.8380283668414492,
+   "mediane": 0.8698577819798038,
+   "q3": 0.8950657965778233,
+   "provenance": "INSEE, recensement 2023, bases « Caractéristiques de l'emploi » et « Emploi - population active » (stabilité de l'emploi, 3 catégories)"
+  },
+  "Vec4": {
+   "n": 34746,
+   "q1": 586.0,
+   "mediane": 1102.0,
+   "q3": 2276.0,
+   "provenance": "INSEE, base permanente des équipements 2025 (la 2024 n'est plus en ligne) : équipements géolocalisés à 20 minutes ou moins en voiture du centre de la commune (OSRM, réseau OpenStreetMap d'octobre 2026) ; même méthode que l'appli (validée à l'identique sur la Corse)"
+  }
+ },
+ "cho1_v2": {
+  "calcule_le": "2026-11-14",
+  "provenance": "INSEE, population municipale en quartier prioritaire 2024 (pop_reference_communales_QPV24, référence 1er janvier 2020) / population municipale 2020 (séries historiques de population), indicateur Cho1 = exp(- part), même formule que pour la Corse (cho1_part.py) ; arrondissements de Paris, Lyon et Marseille regroupés dans leur commune ; communes de France métropolitaine (hors 97x et 98x) qui ont au moins un quartier prioritaire (Cho1 < 1)",
+  "population_de_reference": "34746 communes de France métropolitaine avec une valeur de Cho1, dont 772 avec au moins un quartier prioritaire",
+  "communes_avec_qpv": 772,
+  "communes_total": 34746,
+  "tercile_bas": 0.784076077806641,
+  "tercile_haut": 0.8742559749568221,
+  "pire_valeur_france": 0.3825195141022503,
+  "meilleure_valeur_avec_qpv": 0.9998255864659519,
+  "methode_terciles": "numpy.quantile aux probabilités 1/3 et 2/3, interpolation linéaire ; b1 = tercile bas, b2 = tercile haut, b3 = 1 (pas de quartier prioritaire)",
+  "q1_avec_qpv": 0.759691137479009,
+  "q3_avec_qpv": 0.8917712257846586,
+  "ecart_reference": 0.13208008830564966,
+  "ecart_reference_convention": "L'écart interquartile national de Cho1 est nul (plus de 97 % des communes n'ont pas de quartier prioritaire : Q1 = médiane = Q3 = 1). Les seuils q et p de Cho1 (0,10 et 0,30 fois l'écart de référence) prennent l'écart interquartile des communes qui ont un quartier prioritaire, la population sur laquelle sont tirés les profils b1 et b2. L'ancienne convention (écart fixé à 1, pensée pour -ln du nombre de personnes) donnerait q = 0,10 et p = 0,30 sur une échelle de 0,38 à 1.",
+  "verification_corse": {
+   "Ajaccio": 0.923545,
+   "Bastia": 0.795869,
+   "Porto-Vecchio": 0.902954
+  }
+ },
+ "percentiles": {
+  "calcule_le": "2026-11-14",
+  "methode": "numpy.quantile (interpolation linéaire, type 7), sur les mêmes séries nationales que les quartiles de « profils » (communes de France métropolitaine, non pondérées, effectif n de chaque indicateur) ; le script retrouve d'abord ces quartiles à l'identique",
+  "provenance": "mêmes données nationales que les quartiles (INSEE, ARCEP, DGFiP, BPE : voir la provenance de chaque indicateur dans « profils ») ; Cho1 n'a pas de percentiles : ses profils sont les terciles du bloc « cho1_v2 »",
+  "p10": {
+   "Opp1": 3.0689430411346277,
+   "Opp2": 0.5309226045909803,
+   "Opp3": 0.3086748963411437,
+   "Opp4": 78.83552271483306,
+   "Cho2": 89.17261672771545,
+   "Vec1": 23462.638589434166,
+   "Vec2": 0.6844153680347724,
+   "Vec3": 0.8009246401541246,
+   "Vec4": 327.0
+  },
+  "p20": {
+   "Opp1": 3.2217634081029165,
+   "Opp2": 0.6100146160572042,
+   "Opp3": 0.31578950879924367,
+   "Opp4": 90.83333333333333,
+   "Cho2": 91.75608020061017,
+   "Vec1": 25677.845641646487,
+   "Vec2": 0.7416935612826725,
+   "Vec3": 0.828825646096533,
+   "Vec4": 502.0
+  },
+  "p80": {
+   "Opp1": 3.878055698179234,
+   "Opp2": 0.816351016787083,
+   "Opp3": 0.6510810131665177,
+   "Opp4": 98.92086330935251,
+   "Cho2": 96.15160251945933,
+   "Vec1": 37146.24135772335,
+   "Vec2": 0.8124403985478666,
+   "Vec3": 0.9005473851842566,
+   "Vec4": 2804.0
+  },
+  "p90": {
+   "Opp1": 4.081176090985345,
+   "Opp2": 0.8459710569168668,
+   "Opp3": 0.6559705750088908,
+   "Opp4": 99.48717948717949,
+   "Cho2": 96.94866591275579,
+   "Vec1": 41970.11636687119,
+   "Vec2": 0.8213584735958234,
+   "Vec3": 0.9146341058337576,
+   "Vec4": 4866.0
+  },
+  "profils_egaux_ou_presque": [],
+  "plafonds": []
+ }
+}

@@ -3526,6 +3526,7 @@ function recalculerCarteOppChoVec() {
     }
     // Onglet « Comparer ma commune » : catégories et fourchettes suivent les scores courants (simulation comprise)
     if (typeof rafraichirComparer === 'function') rafraichirComparer();
+    if (typeof electreRafraichir === 'function') electreRafraichir();   // onglet ELECTRE TRI (suit les indicateurs courants, curseurs compris)
     // Les corrélations reposent sur des données communales : pas de recalcul à l'échelle EPCI (elles se recalculent au retour aux communes)
     if (typeof echelleEstEPCI === 'function' && echelleEstEPCI()) return;
 

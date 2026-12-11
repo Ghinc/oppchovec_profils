@@ -127,7 +127,7 @@ function executer(ctx, fichier) {
 async function chargerApp({ chargementAuto = true } = {}) {
   const base = creerContexte();
   const { ctx } = base;
-  for (const f of ['cah_data.js', 'lisa_data.js', 'lisa_data_1pct.js', 'lisa_data_betti.js', 'lisa_data_betti_1pct.js', 'evolution.js', 'epci.js', 'dominance.js', 'rang_fourchette.js', 'comparer.js', 'script.js']) {
+  for (const f of ['cah_data.js', 'lisa_data.js', 'lisa_data_1pct.js', 'lisa_data_betti.js', 'lisa_data_betti_1pct.js', 'evolution.js', 'epci.js', 'dominance.js', 'rang_fourchette.js', 'comparer.js', 'electre_tri.js', 'script.js']) {
     executer(ctx, f);
   }
   const ev = (expr) => vm.runInContext(expr, ctx);

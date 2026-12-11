@@ -496,6 +496,7 @@ const EPCI_ONGLETS_NON_DISPONIBLES = {       // analyses qui reposent sur des do
     cahtab: 'La classification (CAH) est calculée par commune.',
     entreprisestab: 'La densité entrepreneuriale est une donnée communale.',
     correlationtab: 'Les corrélations s\'appuient sur des données communales (densité d\'entreprises, enquête de bien-être).',
+    electretab: 'ELECTRE TRI classe les communes ; la règle pour agréger ces classes à l\'EPCI reste à décider.',
 };
 
 function epciInstallerBandeaux() {

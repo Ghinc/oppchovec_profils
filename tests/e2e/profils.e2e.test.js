@@ -45,6 +45,7 @@ test('panneau : onglets « Fiche » et « Comparer » en haut ; comparaison de d
 test('profil citoyen : bandeau, ni pondérations, ni échelle EPCI, ni « Comparer ma commune » ; fiche en lecture seule ; comparaison disponible', { skip: sauter }, async () => {
   await avecAppli(async ({ page, nouvellesErreurs }) => {
     assert.equal(await page.getAttribute('body', 'data-profil'), 'citoyen');
+    assert.equal(await page.locator('[data-tab="electretab"], #electretab').count(), 0, 'pas d’ELECTRE TRI');
     assert.match(await page.locator('.profil-bandeau').innerText(), /Citoyen·ne[\s\S]*Changer de profil/);
     for (const sel of ['.pk-info', '.echelle-epci', '.tab-button[data-tab="comparertab"]']) assert.equal(await page.locator(sel).isVisible(), false, `${sel} masqué`);
     for (const t of ['oppchovectab', 'opptab', 'chotab', 'vectab', 'evolutiontab']) assert.ok(await page.locator(`.tab-button[data-tab="${t}"]`).isVisible(), `onglet ${t} visible`);
@@ -71,6 +72,7 @@ test('profil citoyen : bandeau, ni pondérations, ni échelle EPCI, ni « Compar
 test('profils décideur et chercheur : outil complet (curseurs, pondérations, échelle EPCI, « Comparer ma commune ») et bandeau du profil', { skip: sauter }, async () => {
   for (const [profil, libelle] of [['decideur', 'Décideur·se'], ['chercheur', 'Chercheur·se']]) {
     await avecAppli(async ({ page, nouvellesErreurs }) => {
+      assert.equal(await page.locator('.tab-button[data-tab="electretab"]').count(), profil === 'chercheur' ? 1 : 0, `${profil} : ELECTRE TRI réservé aux chercheurs`);
       assert.ok((await page.locator('.profil-bandeau').innerText()).includes(libelle));
       for (const sel of ['.pk-info', '.echelle-epci', '.tab-button[data-tab="comparertab"]']) assert.ok(await page.locator(sel).isVisible(), `${profil} : ${sel} visible`);
       assert.ok(await page.locator('.section-telechargement').isVisible());
