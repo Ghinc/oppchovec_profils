@@ -295,5 +295,7 @@ test('comparaison de deux communes : pour chaque indicateur et pour l’indice, 
       assert.equal(l.g2, l.b > l.a, `${l.lib} : gras côté Ajaccio`);
     }
     assert.ok(lignes.some(l => l.g1) && lignes.some(l => l.g2), 'chacune gagne au moins une ligne');
+    const graisses = await page.$$eval('#comparaisonCommune tbody td strong', l => l.filter(x => !x.closest('td:first-child')).map(x => +getComputedStyle(x).fontWeight));
+    assert.ok(graisses.length && graisses.every(g => g >= 700), `le gras se voit vraiment : ${graisses}`);
   });
 });

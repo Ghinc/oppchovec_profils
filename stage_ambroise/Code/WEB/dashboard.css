@@ -3111,3 +3111,7 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
 .sc-row .sc-header .sc-valeur { text-align: right; flex: 0 0 auto; font-size: 12px; font-weight: 400; color: #5a6c7d; }
 .sc-row .sc-header .sc-valeur::first-line { font-size: 14px; font-weight: 700; color: #1f5f99; }
 .valeur-reelle { display: block; font-size: 11px; font-weight: 400; color: #5a6c7d; }
+
+/* Comparaisons (communes, EPCI) : la meilleure valeur de chaque ligne en vrai gras (« #resultCommune strong » la rendait plus pâle que l'autre) */
+#resultCommune #comparaisonCommune td strong,
+#resultCommune .epci-table-comparaison td strong { font-weight: 700; color: #0f1c2b; }
