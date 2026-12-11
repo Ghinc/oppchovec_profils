@@ -3,7 +3,7 @@
 // Deux référentiels, choisis par les boutons « par rapport à la Corse / par rapport à la France » (bloc « referentiels » de electre_tri_parametres.json, décision du 2026-11-20) :
 //   Corse, par défaut : corse_p30_50_70_betti_corse (percentiles 30-50-70 des 360 communes corses, Cho1 = 1 « pas de quartier prioritaire », poids de Betti de l'indice, q et p sur l'écart interquartile corse, lambda calé sur la Corse) ;
 //   France : p20_50_80_betti_france_p1p99 (percentiles 20-50-80 de la France métropolitaine, Cho1 par terciles, poids de Betti France P1-P99 ; le défaut jusqu'au 2026-11-20).
-// Les autres configurations (menu « Réglages ») sont des analyses de sensibilité, dont v2 et cho1_haut_seul à seuils propres à chaque profil : p = min(0,30 x écart interquartile ; moitié du plus petit écart avec les profils voisins), q = p / 3.
+// Les autres configurations (menu « Configuration » du panneau de gauche) sont des analyses de sensibilité, dont v2 et cho1_haut_seul à seuils propres à chaque profil : p = min(0,30 x écart interquartile ; moitié du plus petit écart avec les profils voisins), q = p / 3.
 // Paramètres : electre_tri_parametres.json (produit par Code/Python/construire_electre_tri.py, qui contient l'implémentation de référence utilisée par les tests).
 // Les indicateurs sont ceux de l'appli (indicateursCommune, curseurs compris) : l'onglet se recalcule quand on modifie une commune. Ne remplace pas l'indice : lecture complémentaire.
 // Chargé avant script.js ; les globales de script.js (indicateursCommune, communeJson, indiceFinale, seuilsJenks, formaterValeur…) ne sont lues qu'à l'appel.
@@ -14,7 +14,20 @@ const mode0 = cfg => cfg.seuils_mode ?? (cfg.seuils_par_profil ? 'par_profil' : 
 const profilNom0 = cfg => cfg.noms_profils || ['Q1 national', 'Médiane nationale', 'Q3 national'];
 
 // Configuration choisie (options.configuration, sinon celle par défaut du fichier)
-const electreConfig = (params, options = {}) => params.configurations[options.configuration ?? params.configuration_defaut];
+// Réglages du panneau de gauche (options.poids, options.profils, options.seuils : seulement ceux qui ont été modifiés) : ils remplacent ceux de la configuration, sans toucher au fichier.
+// Poids : nombres positifs quelconques, ramenés à un total de 1.
+function electreConfig(params, options = {}) {
+    const base = params.configurations[options.configuration ?? params.configuration_defaut];
+    if (!options.poids && !options.profils && !options.seuils) return base;
+    const cfg = { ...base, modifiee: true };
+    if (options.profils) Object.assign(cfg, { profils: options.profils, noms_profils_courts: (base.noms_profils_courts || ['Q1', 'médiane', 'Q3']).map(n => `${n}*`) });
+    if (options.seuils) cfg.seuils = { ...base.seuils, ...options.seuils };
+    if (options.poids) {
+        const total = Object.values(options.poids).reduce((s, x) => s + x, 0);
+        cfg.poids = Object.fromEntries(Object.entries(options.poids).map(([k, x]) => [k, x / total]));
+    }
+    return cfg;
+}
 // Poids des critères : ceux de la configuration (poids de Betti entre dimensions, partagés à égalité dans chaque dimension) s'ils y sont, sinon ceux des critères (poids égaux entre dimensions)
 const electrePoids = (params, cfg) => params.criteres.map(c => (cfg.poids ? cfg.poids[c.cle] : c.poids));
 
@@ -67,6 +80,15 @@ function electrePreparer(params, options = {}) {
         v = crit.map((c, j) => (options.vetoActif ? Math.max(vFrac * iqr[j], p1[j] + 1e-9) : Infinity));
     }
     return { profils, q, p, v, w: electrePoids(params, cfg), sens, m: crit.length, H };
+}
+
+// Condition de séparation : b(h+1) − p ≥ b(h) + p sur chaque critère ; renvoie les couples de profils voisins qui ne la respectent pas
+function electreSeparation(prm, criteres) {
+    const violations = [];
+    for (let h = 0; h < prm.H - 1; h++) criteres.forEach((c, j) => {
+        if (prm.profils[h + 1][j] - prm.p[h + 1][j] < prm.profils[h][j] + prm.p[h][j] - 1e-9) violations.push({ cle: c.cle, h });
+    });
+    return violations;
 }
 
 // valeurs brutes d'une commune (dans l'ordre des critères) -> valeurs orientées (plus haut = mieux)
@@ -193,8 +215,7 @@ function electreStabilite(valeursCommunes, params, options = {}) {
 }
 
 // ---------- Affichage ----------
-// Vocabulaire pour le décideur : règle pessimiste = « vue prudente » (la classe que la commune mérite à coup sûr), règle optimiste = « vue favorable » (la meilleure classe plausible).
-// Quand les deux diffèrent, la commune a un « profil contrasté » : forte sur certains indicateurs, faible sur d'autres, ni clairement au-dessus ni clairement en dessous du niveau national.
+// Vocabulaire d'ELECTRE TRI (onglet réservé au profil chercheur) : catégories C₁ à C₄, profils limites b₁ à b₃, affectations pessimiste et optimiste, crédibilité σ, niveau de coupe λ.
 
 const electreEch = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const electreFmt = (x, d = 2) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -206,17 +227,21 @@ let electreCouche = null;
 let electreInitialise = false;
 let electreEnCours = false;
 // État : réglages choisis par l'utilisateur et résultats par commune (indexés comme electreEtat.noms)
-const electreEtat = { configuration: null, lambda: null, veto: false, opp2Inverse: false, carte: 'pessimiste', selection: null, noms: [], pess: [], opt: [], stab: null, modale: null, minuteur: null };
+const electreEtat = { configuration: null, lambda: null, veto: false, opp2Inverse: false, carte: 'pessimiste', selection: null, reglages: { poids: null, profils: null, seuils: null }, noms: [], pess: [], opt: [], stab: null, modale: null, minuteur: null };
 
 const ELECTRE_COULEURS_INCOMPARABLE = ['#e5e5e5', '#9e9ac8', '#54278f'];             // 0, 1 ou 2 classes d'écart entre les deux règles
 const ELECTRE_COULEURS_STABILITE = [[0.5, '#edf8e9'], [0.7, '#bae4b3'], [0.85, '#74c476'], [1.01, '#238b45']];
-const ELECTRE_LIB_STABILITE = ['fragile (moins de 50 %)', 'moyenne (50 à 70 %)', 'bonne (70 à 85 %)', 'très bonne (85 % et plus)'];
+const ELECTRE_LIB_STABILITE = ['moins de 50 %', '50 à 70 %', '70 à 85 %', '85 % et plus'];
 const ELECTRE_FORCES_MAX = 4;
 
-const electreOptions = () => ({ configuration: electreEtat.configuration, vetoActif: electreEtat.veto, opp2Inverse: electreEtat.opp2Inverse });
+const electreOptions = () => ({ configuration: electreEtat.configuration, vetoActif: electreEtat.veto, opp2Inverse: electreEtat.opp2Inverse, ...electreEtat.reglages });
 const electreCfg = () => electreConfig(electreParams, electreOptions());
 // Classes et référentiel de la configuration : la configuration « repères corses » a ses propres libellés et un calibrage sur les 360 communes corses (pas de comparaison à la France)
-const electreClasses = () => (electreCfg().classes || electreParams.classes);
+// Catégories : couleurs du fichier, noms d'ELECTRE TRI
+const ELECTRE_CATEGORIES = [['C₁', 'C₁ : sous b₁'], ['C₂', 'C₂ : entre b₁ et b₂'], ['C₃', 'C₃ : entre b₂ et b₃'], ['C₄', 'C₄ : au-dessus de b₃']];
+const electreClasses = () => (electreCfg().classes || electreParams.classes).map((c, h) => ({ ...c, court: ELECTRE_CATEGORIES[h][0], libelle: ELECTRE_CATEGORIES[h][1] }));
+const electreNomB = h => ['b₁', 'b₂', 'b₃'][h];
+const electreProfilsCourts = (cfg = electreCfg()) => cfg.noms_profils_courts || ['Q1', 'médiane', 'Q3'];
 const electreClasseInfo = h => electreClasses()[h];
 function electreRef(cfg = electreCfg()) {
     const corse = cfg.reference === 'corse';
@@ -257,7 +282,7 @@ function electreCalculerStabilite() {
         const r = electreStabilite(vals, electreParams, electreOptions());
         electreEtat.stab = r.stabilite; electreEtat.modale = r.modale;
         electreRedessiner(false);
-    }, 30);
+    }, 200);
 }
 
 function electreIndex(nom) { return electreEtat.noms.indexOf(nom); }
@@ -282,7 +307,7 @@ function electreInfobulle(nom) {
     const i = electreIndex(nom);
     if (i < 0 || electreEtat.pess[i] === null) return `<strong>${electreEch(nom)}</strong>`;
     const p = electreClasseInfo(electreEtat.pess[i]).court, o = electreClasseInfo(electreEtat.opt[i]).court;
-    return `<strong>${electreEch(nom)}</strong><br>${p === o ? p : `${p} (vue prudente)<br>${o} (vue favorable)`}`;
+    return `<strong>${electreEch(nom)}</strong><br>${p === o ? `${p} (pessimiste = optimiste)` : `${p} (pessimiste)<br>${o} (optimiste)`}`;
 }
 
 function electreLegende() {
@@ -290,14 +315,16 @@ function electreLegende() {
     const mode = electreEtat.carte;
     let titre, lignes;
     if (mode === 'pessimiste' || mode === 'optimiste') {
-        titre = mode === 'pessimiste' ? 'Situation, vue prudente' : 'Situation, vue favorable';
+        titre = mode === 'pessimiste' ? 'Affectation pessimiste' : 'Affectation optimiste';
         lignes = electreClasses().map(c => `<div class="electre-classe">${pastille(c.couleur)}${electreEch(c.libelle)}</div>`);
+        lignes.push(`<div class="electre-petit">${electreProfilsCourts().map((n, h) => `${electreNomB(h)} = ${electreEch(n)}`).join(' · ')}${electreEtat.reglages.profils ? '<br>* modifié sur au moins un critère' : ''}</div>`);
     } else if (mode === 'incomparable') {
-        titre = 'Profil contrasté ?';
-        lignes = ['non : les deux vues concordent', 'un peu : 1 classe d\'écart', 'très : 2 classes d\'écart ou plus'].map((l, k) => `<div class="electre-classe">${pastille(ELECTRE_COULEURS_INCOMPARABLE[k])}${l}</div>`);
+        titre = 'Écart entre les deux affectations';
+        lignes = ['aucun : pessimiste = optimiste', '1 catégorie (incomparable à un profil)', '2 catégories ou plus'].map((l, k) => `<div class="electre-classe">${pastille(ELECTRE_COULEURS_INCOMPARABLE[k])}${l}</div>`);
     } else {
-        titre = 'Fiabilité du classement';
+        titre = 'Robustesse de l\'affectation';
         lignes = ELECTRE_COULEURS_STABILITE.map(([, c], k) => `<div class="electre-classe">${pastille(c)}${ELECTRE_LIB_STABILITE[k]}</div>`);
+        lignes.push('<div class="electre-petit">part des tirages dans la catégorie la plus fréquente (pessimiste)</div>');
         if (!electreEtat.stab) lignes.push('<div class="electre-petit">calcul en cours…</div>');
     }
     document.getElementById('electre-legende').innerHTML = `<h3>${titre}</h3>${lignes.join('')}`;
@@ -328,41 +355,34 @@ function electreBarreHtml(nom, parts, total, detail) {
 }
 
 function electreResumeHtml() {
-    const H = electreClasses().length, ref = electreRef();
+    const H = electreClasses().length, ref = electreRef(), cfg = electreCfg();
     const valides = electreEtat.pess.map((p, i) => ({ p, o: electreEtat.opt[i] })).filter(x => x.p !== null);
     const n = valides.length;
     const cp = new Array(H).fill(0), co = new Array(H).fill(0);
     valides.forEach(({ p, o }) => { cp[p]++; co[o]++; });
-    const contrastees = valides.filter(({ p, o }) => p !== o).length;
+    const differentes = valides.filter(({ p, o }) => p !== o).length;
     const calRef = ref.cal;
-    const cal = (electreEtat.veto ? calRef.resultats_veto : calRef.resultats).find(r => Math.abs(r.lambda - electreEtat.lambda) <= 0.025);
+    // calibrage (France) : calculé avec les paramètres d'origine, donc sans objet dès que l'utilisateur modifie profils, poids ou seuils
+    const cal = cfg.modifiee ? null : (electreEtat.veto ? calRef.resultats_veto : calRef.resultats).find(r => Math.abs(r.lambda - electreEtat.lambda) <= 0.025);
     const france = cal && !ref.corse ? cal.pessimiste.map(x => x / 100) : null;           // repères corses : pas de barre France (la Corse est sa propre référence)
-    const nivNational = (arr) => arr[2] + arr[3];
-    let html = `<h4>${ref.corse ? 'Les communes corses comparées entre elles' : 'Les communes corses face au niveau national'}</h4><div class="electre-barres">${electreBarreHtml('Corse', cp, n, true)}` +
-        (france ? electreBarreHtml('France', france, 1, false) : '') + `</div>`;
-    html += ref.corse
-        ? `<ul class="electre-lead"><li><strong>${cp[0]}</strong> communes sont parmi les moins bien placées de Corse et <strong>${cp[3]}</strong> parmi les mieux placées <span class="electre-petit">(vue prudente)</span>.</li>` +
-          `<li><strong>${nivNational(cp)}</strong> communes sont au-dessus du niveau médian corse en vue prudente, <strong>${nivNational(co)}</strong> en vue favorable.</li>`
-        : `<ul class="electre-lead"><li><strong>${electrePct(cp[0] / n)}</strong> des communes corses sont nettement sous le niveau national` +
-        `${france ? `, contre ${electrePct(france[0])} des communes françaises` : ''} <span class="electre-petit">(vue prudente)</span>.</li>` +
-        `<li><strong>${nivNational(cp)}</strong> communes atteignent le niveau national ou plus en vue prudente, <strong>${nivNational(co)}</strong> en vue favorable.</li>`;
-    html += `<li><strong>${contrastees}</strong> communes ont un profil contrasté : leur classe dépend du point de vue.</li></ul>`;
-    // pour aller plus loin : croisement avec l'indice actuel, fiabilité d'ensemble, lecture des deux vues (replié)
+    let html = `<h4>Affectation des ${n} communes corses</h4><div class="electre-barres">${electreBarreHtml('Pessimiste', cp, n, true)}${electreBarreHtml('Optimiste', co, n, true)}` +
+        (france ? electreBarreHtml('France (pess.)', france, 1, false) : '') + `</div>`;
+    html += `<ul class="electre-lead"><li><strong>${cp[2] + cp[3]}</strong> communes sont en C₃ ou C₄ (surclassent ${electreNomB(1)}) en pessimiste, <strong>${co[2] + co[3]}</strong> en optimiste.</li>` +
+        `<li><strong>${cp[0]}</strong> communes sont en C₁ en pessimiste (${electrePct(cp[0] / n)})${france ? `, contre ${electrePct(france[0])} des communes françaises` : ''}.</li>` +
+        `<li><strong>${differentes}</strong> communes ont deux affectations différentes : elles sont incomparables à au moins un profil.</li></ul>`;
+    if (cfg.modifiee && !ref.corse) html += '<div class="electre-petit">Pas de répartition de la France : elle n\'est calculée qu\'avec les paramètres d\'origine.</div>';
+    // pour aller plus loin : croisement avec l'indice actuel, robustesse d'ensemble (replié)
     const ndj = (typeof seuilsJenks !== 'undefined' && seuilsJenks.oppchovec) ? seuilsJenks.oppchovec.length - 1 : 0;
     let croise = '';
     if (ndj) {
         const m = Array.from({ length: H }, () => new Array(ndj).fill(0));
         electreEtat.noms.forEach((nom, i) => { const j = electreClasseJenks(nom); if (j !== null && electreEtat.pess[i] !== null) m[electreEtat.pess[i]][j]++; });
-        croise = `<h5>Comparé aux classes de l'indice actuel (Jenks, 1 = la plus basse)</h5><table class="electre-table electre-croise"><tr><th>ELECTRE TRI (vue prudente)</th>${Array.from({ length: ndj }, (_, j) => `<th>${j + 1}</th>`).join('')}</tr>` +
-            electreClasses().map((c, h) => `<tr><td>${electreEch(c.court)}</td>${m[h].map(x => `<td>${x || '·'}</td>`).join('')}</tr>`).join('') + `</table>` +
-            `<div class="electre-petit">Deux lectures liées mais pas identiques : l'indice classe les communes entre elles, ELECTRE TRI les compare à des repères ${ref.corse ? 'corses' : 'nationaux'} et ne laisse pas un point très fort compenser un point très faible.</div>`;
+        croise = `<h5>Croisement avec les classes de l'indice (Jenks, 1 = la plus basse)</h5><table class="electre-table electre-croise"><tr><th>Affectation pessimiste</th>${Array.from({ length: ndj }, (_, j) => `<th>${j + 1}</th>`).join('')}</tr>` +
+            electreClasses().map((c, h) => `<tr><td>${electreEch(c.court)}</td>${m[h].map(x => `<td>${x || '·'}</td>`).join('')}</tr>`).join('') + `</table>`;
     }
-    const stab = electreEtat.stab ? `Fiabilité médiane du classement : <strong>${electrePct([...electreEtat.stab].sort((a, b) => a - b)[Math.floor(n / 2)])}</strong> des tirages redonnent la même classe.` : 'Fiabilité : calcul en cours…';
-    html += `<details class="electre-plus"><summary>Pour aller plus loin</summary>` +
-        `<div class="electre-petit">${stab}</div>${croise}` +
-        `<div class="electre-petit">Profils : ${electreEch(electreCfg().libelle.toLowerCase())}, d'après les ${calRef.communes.toLocaleString('fr-FR')} ${ref.population} (indicateur par indicateur). Niveau de coupe λ = ${electreFmt(electreEtat.lambda)} : ` +
-        `${ref.corse ? 'calé sur les communes corses elles-mêmes.' : cal ? `avec ce réglage la France se répartit ${cal.pessimiste.map(x => electreFmt(x, 0) + ' %').join(' / ')}.` : 'hors de la plage calibrée sur la France (0,50 à 0,85).'}</div>` +
-        `<div class="electre-petit">Repères, poids, seuils et sources de chaque indicateur : bouton « Comment ça marche ? » en haut.</div></details>`;
+    const stab = electreEtat.stab ? `Robustesse médiane : <strong>${electrePct([...electreEtat.stab].sort((a, b) => a - b)[Math.floor(n / 2)])}</strong> des tirages dans la catégorie la plus fréquente.` : 'Robustesse : calcul en cours…';
+    html += `<details class="electre-plus"><summary>Pour aller plus loin</summary><div class="electre-petit">${stab}</div>${croise}` +
+        `<div class="electre-petit">Configuration : ${electreEch(cfg.libelle)}${cfg.modifiee ? ' (paramètres modifiés)' : ''}.</div></details>`;
     return html;
 }
 
@@ -370,10 +390,10 @@ function electreResumeHtml() {
 function electreEchelleHtml(pess, opt) {
     const segments = electreClasses().map((c, h) => {
         const dedans = h >= pess && h <= opt;
-        const etiquette = pess === opt ? (h === pess ? 'classe sûre' : '') : h === pess ? 'vue prudente' : h === opt ? 'vue favorable' : '';
+        const etiquette = pess === opt ? (h === pess ? 'pess. = opt.' : '') : h === pess ? 'pessimiste' : h === opt ? 'optimiste' : '';
         return `<div class="electre-marche${dedans ? ' dedans' : ''}" style="--c:${c.couleur}" title="${electreEch(c.libelle)}"><span class="electre-marche-nom">${electreEch(c.court)}</span><span class="electre-marche-note">${etiquette}</span></div>`;
     }).join('');
-    return `<div class="electre-echelle" role="img" aria-label="Classe de la commune : de ${electreEch(electreClasseInfo(pess).libelle)} à ${electreEch(electreClasseInfo(opt).libelle)}">${segments}</div>`;
+    return `<div class="electre-echelle" role="img" aria-label="Affectation pessimiste : ${electreEch(electreClasseInfo(pess).libelle)} ; affectation optimiste : ${electreEch(electreClasseInfo(opt).libelle)}">${segments}</div>`;
 }
 
 function electreJaugeHtml(position, valeurTexte, titre) {
@@ -382,150 +402,134 @@ function electreJaugeHtml(position, valeurTexte, titre) {
     return `<span class="electre-jauge" title="${electreEch(titre)}" role="img" aria-label="${electreEch(electreClasseInfo(position).libelle)} : ${electreEch(valeurTexte)}">${cases}</span>`;
 }
 
+function electreRelation(ab, ba, lam) {
+    const aSb = ab.sigma >= lam - ELECTRE_TOLERANCE, bSa = ba.sigma >= lam - ELECTRE_TOLERANCE;
+    return aSb && bSa ? { signe: 'I', mot: 'indifférente' } : aSb ? { signe: '≻', mot: 'préférée au profil' } : bSa ? { signe: '≺', mot: 'profil préféré' } : { signe: 'R', mot: 'incomparable' };
+}
+
 function electreCommuneHtml(nom) {
     const i = electreIndex(nom), val = electreValeurs(nom);
     if (i < 0 || !val) return `<span class="electre-petit">Données introuvables pour ${electreEch(nom)}.</span>`;
-    const d = electreDetail(val, electreParams, electreOptions(), electreEtat.lambda), crit = electreParams.criteres, prm = d.prm, cfg = electreCfg(), profilCourt = cfg.noms_profils_courts || ['Q1', 'médiane', 'Q3'];
+    const d = electreDetail(val, electreParams, electreOptions(), electreEtat.lambda), crit = electreParams.criteres, prm = d.prm, cfg = electreCfg(), profilCourt = electreProfilsCourts(cfg);
     const meta = typeof META_INDICATEURS !== 'undefined' ? META_INDICATEURS : {};
     const fmtVal = (c, x) => (typeof formaterValeur === 'function' && meta[c.indicateur] ? formaterValeur(meta[c.indicateur], x) : electreFmt(x, 2));
     const fmtNum = (c, x) => electreFmt(x * ((meta[c.indicateur] && meta[c.indicateur].facteur) || 1), meta[c.indicateur] ? meta[c.indicateur].decimales : 2);          // sans unité : elle est donnée avec la valeur
-    const cp = electreClasseInfo(d.pess), co = electreClasseInfo(d.opt);
-    // verdict en une phrase
-    const verdict = d.pess === d.opt ? `Classe sûre : <strong>${electreEch(cp.libelle)}</strong>.` : `Entre <strong>« ${electreEch(cp.court)} »</strong> (vue prudente) et <strong>« ${electreEch(co.court)} »</strong> (vue favorable) : profil contrasté.`;
-    let fiab = '<span class="electre-petit">Fiabilité : calcul en cours…</span>';
-    if (electreEtat.stab) { const f = electreFiabilite(electreEtat.stab[i]); fiab = `<span class="electre-fiab electre-fiab-${f.niveau}">Fiabilité du classement : ${f.mot}</span> <span class="electre-petit">(${electrePct(electreEtat.stab[i])} des tirages)</span>`; }
-    // points forts (au niveau national ou au-dessus) et points faibles (sous le premier quartile national), les plus lourds d'abord
+    const cp = electreClasseInfo(d.pess), co = electreClasseInfo(d.opt), lam = electreEtat.lambda;
+    const relations = d.parProfil.map(({ ab, ba }) => electreRelation(ab, ba, lam));
+    const incomparables = relations.map((r, h) => (r.signe === 'R' ? electreNomB(h) : null)).filter(Boolean);
+    const verdict = d.pess === d.opt ? `Affectations pessimiste et optimiste identiques : <strong>${electreEch(cp.libelle)}</strong>.`
+        : `Pessimiste : <strong>${electreEch(cp.court)}</strong> · Optimiste : <strong>${electreEch(co.court)}</strong>${incomparables.length ? ` (commune incomparable à ${incomparables.join(' et ')})` : ''}.`;
+    let robustesse = '<span class="electre-petit">Robustesse : calcul en cours…</span>';
+    if (electreEtat.stab) {
+        const m = electreEtat.modale[i];
+        robustesse = `<span class="electre-fiab electre-fiab-${electreFiabilite(electreEtat.stab[i]).niveau}">Robustesse : ${electreClasseInfo(m).court} dans ${electrePct(electreEtat.stab[i])} des tirages</span>` +
+            (m !== d.pess ? ' <span class="electre-petit">(catégorie différente de l\'affectation pessimiste actuelle)</span>' : '');
+    }
+    const lignesProfils = d.parProfil.map(({ h, ab, ba }) => `<tr><td>${electreNomB(h)} (${electreEch(profilCourt[h])})</td><td>${electreFmt(ab.sigma)}</td><td>${electreFmt(ba.sigma)}</td>` +
+        `<td><strong>${relations[h].signe === '≺' ? `${electreNomB(h)} ≻ a` : `a ${relations[h].signe} ${electreNomB(h)}`}</strong> <span class="electre-petit">${relations[h].mot}</span></td></tr>`).join('');
+    // critères au-dessus de b₂ et critères sous b₁, les plus lourds d'abord
     const lignes = crit.map((c, j) => ({ c, j, pos: d.position[j] }));
-    const forts = lignes.filter(x => x.pos >= 2).sort((a, b) => b.pos - a.pos || prm.w[b.j] - prm.w[a.j]);
-    const faibles = lignes.filter(x => x.pos === 0).sort((a, b) => prm.w[b.j] - prm.w[a.j]);
-    const puces = (liste, classe) => (liste.length ? liste.slice(0, ELECTRE_FORCES_MAX).map(x => `<span class="electre-pt ${classe}" title="${electreEch(x.c.capacite)}">${electreEch(classe === 'fort' && x.c.cle === 'Cho1' ? 'Pas de quartier prioritaire' : x.c.nom)}</span>`).join('') +
+    const hauts = lignes.filter(x => x.pos >= 2).sort((a, b) => b.pos - a.pos || prm.w[b.j] - prm.w[a.j]);
+    const bas = lignes.filter(x => x.pos === 0).sort((a, b) => prm.w[b.j] - prm.w[a.j]);
+    const puces = (liste, classe) => (liste.length ? liste.slice(0, ELECTRE_FORCES_MAX).map(x => `<span class="electre-pt ${classe}" title="${electreEch(x.c.capacite)}">${electreEch(x.c.nom)}</span>`).join('') +
         (liste.length > ELECTRE_FORCES_MAX ? `<span class="electre-petit"> +${liste.length - ELECTRE_FORCES_MAX} autres</span>` : '') : '<span class="electre-petit">aucun</span>');
-    // jauges : position de chaque indicateur par rapport aux quartiles nationaux
     const jauges = crit.map((c, j) => `<div class="electre-ligne-jauge"><span class="electre-ind" title="${electreEch(c.capacite)}">${electreEch(c.nom)}</span>` +
-        `${electreJaugeHtml(d.position[j], fmtVal(c, val[j]), `${c.nom} : ${fmtVal(c, val[j])} (${electreRef(cfg).nom} : ${cfg.profils[c.cle].map((x, h) => `${profilCourt[h]} ${fmtNum(c, x)}`).join(', ')})`)}` +
+        `${electreJaugeHtml(d.position[j], fmtVal(c, val[j]), `${c.nom} : ${fmtVal(c, val[j])} (${cfg.profils[c.cle].map((x, h) => `${electreNomB(h)} ${fmtNum(c, x)}`).join(', ')})`)}` +
         `<span class="electre-val">${fmtVal(c, val[j])}</span></div>`).join('');
-    // détail du calcul (replié)
-    const profilNom = cfg.noms_profils || ['Q1 national', 'Médiane nationale', 'Q3 national'];
-    const lignesProfils = d.parProfil.map(({ h, ab, ba }) => {
-        const ok = ab.sigma >= electreEtat.lambda - ELECTRE_TOLERANCE;
-        return `<tr><td>${profilNom[h] || 'Profil ' + (h + 1)}</td><td>${electreFmt(ab.sigma)}</td><td>${electreFmt(ba.sigma)}</td><td>${ok ? '<span class="electre-ok">surclasse ✓</span>' : 'ne surclasse pas'}</td></tr>`;
-    }).join('');
-    const lignesInd = crit.map((c, j) => `<tr><td title="${electreEch(c.provenance)}">${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${fmtVal(c, val[j])}</td>${cfg.profils[c.cle].map(x => `<td>${fmtNum(c, x)}</td>`).join('')}<td>${electreFmt(100 * prm.w[j], 1)} %</td></tr>`).join('');
-    // seuils d'indifférence (q) et de préférence (p) de chaque profil : ils dépendent du profil dans les configurations à seuils par profil
+    // détail du calcul (replié) : concordance de chaque critère, puis seuils
+    const lignesInd = crit.map((c, j) => `<tr><td title="${electreEch(c.provenance)}">${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${fmtNum(c, val[j])}</td>${cfg.profils[c.cle].map((x, h) =>
+        `<td title="concordance c(a,${electreNomB(h)})">${fmtNum(c, x)}<br><span class="electre-petit">${electreFmt(d.parProfil[h].ab.c[j])}</span></td>`).join('')}<td>${electreFmt(100 * prm.w[j], 1)} %</td></tr>`).join('');
     const fmtSeuil = (c, x) => electreFmt(x * ((meta[c.indicateur] && meta[c.indicateur].facteur) || 1), (meta[c.indicateur] ? meta[c.indicateur].decimales : 2) + 1);
     const lignesSeuils = crit.map((c, j) => `<tr><td>${electreEch(c.nom)}</td>${prm.profils.map((b, h) => `<td>${fmtSeuil(c, prm.q[h][j])} / ${fmtSeuil(c, prm.p[h][j])}</td>`).join('')}</tr>`).join('');
     let retient = '';
     if (d.pess < prm.H) {
         const h = d.pess, ab = d.parProfil[h].ab;
         const pen = crit.map((c, j) => ({ nom: c.nom, perte: prm.w[j] * (1 - ab.c[j]), veto: ab.d[j] > ab.concordance })).filter(x => x.perte > 1e-9).sort((x, y) => y.perte - x.perte).slice(0, 3);
-        retient = `<div class="electre-petit">Pour passer à « ${electreEch(electreClasseInfo(h + 1).court)} » (vue prudente), il lui manque ${electreFmt(Math.max(0, electreEtat.lambda - ab.sigma))} de crédibilité face au ${profilNom[h].toLowerCase()}` +
-            (pen.length ? ` ; ce qui la retient le plus : ${pen.map(x => `<strong>${electreEch(x.nom)}</strong> (−${electreFmt(x.perte, 3)}${x.veto ? ', veto' : ''})`).join(', ')}.` : '.') + '</div>';
+        retient = `<div class="electre-petit">Pour passer en ${electreClasseInfo(h + 1).court} (pessimiste), il manque ${electreFmt(Math.max(0, lam - ab.sigma))} à σ(a, ${electreNomB(h)})` +
+            (pen.length ? ` ; critères les plus discordants : ${pen.map(x => `<strong>${electreEch(x.nom)}</strong> (−${electreFmt(x.perte, 3)}${x.veto ? ', veto' : ''})`).join(', ')}.` : '.') + '</div>';
     }
     const jenks = electreClasseJenks(nom);
-    const indice = typeof indiceFinale !== 'undefined' && indiceFinale[nom] !== undefined ? `Indice actuel : ${electreFmt(indiceFinale[nom])} / 10${jenks !== null ? ` (classe de Jenks ${jenks + 1} sur 5)` : ''}.` : '';
+    const indice = typeof indiceFinale !== 'undefined' && indiceFinale[nom] !== undefined ? `Indice OppChoVec : ${electreFmt(indiceFinale[nom])} / 10${jenks !== null ? ` (classe de Jenks ${jenks + 1} sur 5)` : ''}. ` : '';
+    const s = cfg.seuils;
+    const seuilsTexte = mode0(cfg) === 'constants' ? `Seuils constants : q = ${electreFmt(s.q_frac)} et p = ${electreFmt(s.p_frac)} écart interquartile.`
+        : mode0(cfg) === 'hybride' ? `Seuils : q = ${electreFmt(s.q_frac)} et p = ${electreFmt(s.p_frac)} écart interquartile, réduits pour les profils trop proches (condition de séparation).`
+        : `Seuils propres à chaque profil : p = le plus petit entre ${electreFmt(s.p_frac)} écart interquartile et la moitié de l'écart avec le profil voisin, q = p × ${electreFmt(s.q_frac / s.p_frac)}.`;
     return `<h4>${electreEch(nom)}</h4>${electreEchelleHtml(d.pess, d.opt)}` +
-        `<div class="electre-verdict">${verdict}</div><div class="electre-fiabilite">${fiab}</div>` +
-        `<div class="electre-forces"><div><span class="electre-forces-titre electre-fort">▲ Points forts</span> ${puces(forts, 'fort')}</div>` +
-        `<div><span class="electre-forces-titre electre-faible">▼ Points faibles</span> ${puces(faibles, 'faible')}</div></div>` +
-        `<div class="electre-jauges"><div class="electre-petit">Chaque indicateur face à ${electreRef(cfg).lieu} : de 1 case (sous le premier profil : ${electreEch(profilNom0(cfg)[0])}) à 4 cases (au-dessus du dernier : ${electreEch(profilNom0(cfg)[2])}).</div>${jauges}</div>` +
-        `<details class="electre-calcul"><summary>Voir le calcul</summary>` +
-        `<table class="electre-table"><tr><th>Profil</th><th title="Crédibilité que la commune soit au moins aussi bonne que le profil">Commune ≥ profil</th><th title="Crédibilité que le profil soit au moins aussi bon que la commune">Profil ≥ commune</th><th>Résultat (λ = ${electreFmt(electreEtat.lambda)})</th></tr>${lignesProfils}</table>${retient}` +
-        `<table class="electre-table"><tr><th>Indicateur</th><th>Valeur</th>${profilNom0(cfg).map((n, h) => `<th title="${electreEch(n)}">${electreEch(profilCourt[h])}</th>`).join('')}<th>Poids</th></tr>${lignesInd}</table>` +
-        `<table class="electre-table electre-seuils"><tr><th title="q : seuil d'indifférence, p : seuil de préférence ; ${mode0(cfg) === 'constants' ? 'identiques pour tous les profils' : 'propres à chaque profil'}">Seuils q / p</th>${profilCourt.map(n => `<th>${electreEch(n)}</th>`).join('')}</tr>${lignesSeuils}</table>` +
-        `<div class="electre-petit">${indice} ${profilCourt.join(', ')} : ${profilCourt[0] !== 'Q1' ? 'percentiles' : 'quartiles'} des ${electreRef(cfg).population} (mêmes unités que la valeur)` +
-        `${cfg.cho1 === 'corse' ? ' ; sauf Quartiers prioritaires, dont les trois profils valent 1 (pas de quartier prioritaire : seules trois communes corses en ont un)' : cfg.cho1 === 'terciles' ? ' ; sauf Quartiers prioritaires, dont les trois profils sont les terciles des communes qui ont un quartier prioritaire puis 1 (pas de quartier)' : cfg.cho1 === 'haut_seul' ? ' ; sauf Quartiers prioritaires, dont les profils sont la pire valeur de France (deux fois) puis 1 (pas de quartier)' : ''}. ` +
-        `${mode0(cfg) === 'par_profil' ? 'Seuils q et p : propres à chaque profil, p = le plus petit entre 0,30 écart interquartile et la moitié de l\'écart avec le profil voisin, q = p ÷ 3.'
-            : mode0(cfg) === 'hybride' ? 'Seuils q et p : q = 0,10 et p = 0,30 écart interquartile, sauf pour les profils qui violent encore la condition de séparation (p = la moitié de l\'écart avec le profil voisin, q = p ÷ 3).'
-            : `Seuils q et p : constants, q = 0,10 et p = 0,30 écart interquartile${electreRef(cfg).corse ? ' corse (Quartiers prioritaires : écart national des communes à quartier prioritaire)' : ''}.`}</div></details>`;
+        `<div class="electre-verdict">${verdict}</div><div class="electre-fiabilite">${robustesse}</div>` +
+        `<h5>Relations de surclassement (a = ${electreEch(nom)}, λ = ${electreFmt(lam)})</h5>` +
+        `<table class="electre-table electre-relations"><tr><th>Profil</th><th title="Crédibilité de « a est au moins aussi bonne que le profil »">σ(a, b)</th><th title="Crédibilité de « le profil est au moins aussi bon que a »">σ(b, a)</th><th>Relation</th></tr>${lignesProfils}</table>${retient}` +
+        `<div class="electre-forces"><div><span class="electre-forces-titre electre-fort">▲ Critères ≥ ${electreNomB(1)}</span> ${puces(hauts, 'fort')}</div>` +
+        `<div><span class="electre-forces-titre electre-faible">▼ Critères < ${electreNomB(0)}</span> ${puces(bas, 'faible')}</div></div>` +
+        `<div class="electre-jauges"><div class="electre-petit">Position sur chaque critère : 1 case = sous ${electreNomB(0)}, 4 cases = à partir de ${electreNomB(2)}.</div>${jauges}</div>` +
+        `<details class="electre-calcul"><summary>Voir le calcul critère par critère</summary>` +
+        `<div class="electre-petit">Sous chaque profil : sa valeur, puis la concordance partielle c(a, b).</div>` +
+        `<div class="electre-table-defile"><table class="electre-table"><tr><th>Critère</th><th>Valeur</th>${profilCourt.map((n, h) => `<th title="${electreEch(n)}">${electreNomB(h)}</th>`).join('')}<th>Poids</th></tr>${lignesInd}</table></div>` +
+        `<table class="electre-table electre-seuils"><tr><th>Seuils q / p</th>${profilCourt.map((n, h) => `<th title="${electreEch(n)}">${electreNomB(h)}</th>`).join('')}</tr>${lignesSeuils}</table>` +
+        `<div class="electre-petit">${indice}${seuilsTexte}</div></details>`;
 }
 
 // ---------- « Comment ça marche ? » : explication détaillée, construite à partir des réglages en cours (configuration, λ, veto) pour ne jamais être périmée ----------
 function electreCommentHtml() {
     const cfg = electreCfg(), crit = electreParams.criteres, prm = electrePreparer(electreParams, electreOptions()), H = prm.H;
-    const noms = cfg.noms_profils || profilNom0(cfg), courts = cfg.noms_profils_courts || ['Q1', 'Médiane', 'Q3'];
+    const courts = electreProfilsCourts(cfg), ref = electreRef(cfg), cal = ref.cal;
     const fmt = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 3 });
-    const ref = electreRef(cfg);
-    const lam = electreEtat.lambda, constants = mode0(cfg) === 'constants', s = cfg.seuils, rob = cfg.robustesse, cal = ref.cal;
+    const lam = electreEtat.lambda, constants = mode0(cfg) === 'constants', s = cfg.seuils, rob = cfg.robustesse;
     const poidsDim = {};
     crit.forEach((c, j) => { poidsDim[c.dimension] = (poidsDim[c.dimension] || 0) + prm.w[j]; });
     const nomsDim = { Opp: 'Opportunités', Cho: 'Choix', Vec: 'Vécu' };
-    const defaut = electreParams.configuration_defaut === electreEtat.configuration;
-    const refLib = cfg.referentiel && electreParams.referentiels ? electreParams.referentiels[cfg.referentiel].libelle : null;
-    const role = refLib ? ` (référentiel « ${electreEch(refLib)} »${defaut ? ', par défaut' : ''})` : defaut ? ' (configuration par défaut)' : ' (analyse de sensibilité)';
-    const pctBas = (cfg.noms_profils_courts || [])[0];
-    // exemple chiffré sur Opp4 : une commune un peu sous la médiane nationale
+    // exemple chiffré sur Opp4 : une commune un peu sous b₂
     const jx = Math.max(0, crit.findIndex(c => c.cle === 'Opp4')), cx = crit[jx], hMed = Math.floor(H / 2);
-    const qx = prm.q[hMed][jx], px = prm.p[hMed][jx], retard = Math.round((qx + px) / 2 * 10) / 10, cEx = electreConcordance(-retard, 0, qx, px);
-    const calLam = (electreEtat.veto ? cal.resultats_veto : cal.resultats).find(r => Math.abs(r.lambda - lam) <= 0.025);
-    const violations = (cfg.violations_separation || []).map(v => `${electreEch(v.cle)} (${electreEch(courts[v.profil - 1] || '')} et ${electreEch(courts[v.profil] || '')})`);
-    const lignesCrit = crit.map((c, j) => `<tr><td>${electreEch(c.cle)}</td><td>${electreEch(c.nom)}${c.capacite ? ` : ${electreEch(c.capacite)}` : ''}</td>` +
-        `<td>${prm.sens[j] === 1 ? 'plus haut = mieux' : 'plus bas = mieux'}</td><td>${electrePct(prm.w[j], 1)}</td></tr>`).join('');
-    const lignesProfils = crit.map((c, j) => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td>${cfg.profils[c.cle].map(b => `<td>${fmt(b)}</td>`).join('')}` +
-        `<td>${fmt(cfg.iqr[c.cle])}</td>${constants ? `<td>${fmt(prm.q[0][j])}</td><td>${fmt(prm.p[0][j])}</td>` : '<td colspan="2">selon le repère</td>'}</tr>`).join('');
-    const classes = electreClasses().map(c => `<li><span class="electre-pastille" style="background:${c.couleur}"></span><strong>${electreEch(c.libelle)}</strong> : ${electreEch(c.description)}.</li>`).join('');
-    return `<div class="electre-comment-tete"><h3>Comment ça marche ?</h3><button type="button" class="electre-comment-fermer" id="electre-comment-fermer" aria-label="Fermer">×</button></div>` +
-        `<p class="electre-encadre">ELECTRE TRI range chaque commune dans l'une de ${H + 1} classes ordonnées en la comparant, indicateur par indicateur, à des <strong>repères ${ref.corse ? 'corses' : 'nationaux'}</strong>. ` +
-        (ref.corse ? `Comme l'indice, cette configuration compare les communes corses entre elles, mais sans moyenne : un point très fort ne rattrape pas entièrement un point très faible. `
-                   : `L'indice OppChoVec classe les communes corses entre elles ; ELECTRE TRI les situe par rapport à la France, et un point très fort ne rattrape pas entièrement un point très faible. `) +
-        `Les chiffres ci-dessous sont ceux des réglages en cours : <strong>${electreEch(cfg.libelle)}</strong>${role}, λ = ${electreFmt(lam)}, veto ${electreEtat.veto ? 'activé' : 'désactivé'}.</p>` +
-        `<p>Deux référentiels au choix (boutons en haut de l'onglet) : <strong>par rapport à la Corse</strong> (par défaut : repères tirés des 360 communes corses, comme l'indice) et ` +
-        `<strong>par rapport à la France</strong> (repères tirés des communes de France métropolitaine). Ils ne répondent pas à la même question : le premier dit où une commune se situe parmi les communes corses, ` +
-        `le second où elle se situe par rapport au pays.</p>` +
+    const qx = prm.q[hMed][jx], px = prm.p[hMed][jx], retard = (qx + px) / 2, cEx = electreConcordance(-retard, 0, qx, px);
+    const calLam = cfg.modifiee ? null : (electreEtat.veto ? cal.resultats_veto : cal.resultats).find(r => Math.abs(r.lambda - lam) <= 0.025);
+    const violations = electreSeparation(prm, crit).map(v => `${electreEch(v.cle)} (${electreNomB(v.h)} et ${electreNomB(v.h + 1)})`);
+    const lignesCrit = crit.map((c, j) => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${electrePct(prm.w[j], 1)}</td>${cfg.profils[c.cle].map(b => `<td>${fmt(b)}</td>`).join('')}` +
+        `<td>${fmt(cfg.iqr[c.cle])}</td>${constants ? `<td>${fmt(prm.q[0][j])}</td><td>${fmt(prm.p[0][j])}</td>` : '<td colspan="2">selon le profil</td>'}</tr>`).join('');
+    const schema = electreClasses().map((c, h) => `${h ? `<span class="electre-schema-b">${electreNomB(h - 1)}</span>` : ''}<span class="electre-schema-c electre-schema-c${h + 1}" style="background:${c.couleur}">${electreEch(c.court)}</span>`).join('');
+    return `<div class="electre-comment-tete"><h3>ELECTRE TRI : comment ça marche ?</h3><button type="button" class="electre-comment-fermer" id="electre-comment-fermer" aria-label="Fermer">×</button></div>` +
+        `<p class="electre-encadre">ELECTRE TRI affecte chaque commune à l'une de ${H + 1} <strong>catégories ordonnées</strong>, de C₁ (la plus basse) à C₄ (la plus haute), en la comparant à ${H} <strong>profils limites</strong> b₁, b₂ et b₃. ` +
+        `Contrairement à l'indice, la méthode n'est pas compensatoire : un critère très fort ne rattrape pas entièrement un critère très faible.</p>` +
+        `<div class="electre-schema" role="img" aria-label="C₁ est sous b₁, C₂ entre b₁ et b₂, C₃ entre b₂ et b₃, C₄ au-dessus de b₃">${schema}</div>` +
+        `<p class="electre-petit">Réglages en cours : ${electreEch(cfg.libelle)}${cfg.modifiee ? ' <strong>(paramètres modifiés)</strong>' : ''}, λ = ${electreFmt(lam)}, veto ${electreEtat.veto ? 'activé' : 'désactivé'}. Tout se règle dans le panneau de gauche.</p>` +
 
-        `<h4>1. Dix indicateurs, chacun avec un poids</h4>` +
-        `<p>Les indicateurs sont ceux de l'indice, avec les valeurs de l'appli (curseurs de simulation compris : l'onglet se recalcule quand on modifie une commune). ` +
-        `Poids des dimensions : ${Object.entries(poidsDim).map(([d, x]) => `${nomsDim[d] || d} <strong>${electrePct(x, 1)}</strong>`).join(', ')}` +
-        `${cfg.poids_libelle ? ` (${electreEch(cfg.poids_libelle)})` : ' (poids égaux entre dimensions)'} ; dans une dimension, le poids est partagé à égalité entre ses indicateurs.</p>` +
-        `<div class="electre-table-defile"><table class="electre-table"><tr><th>Critère</th><th>Ce qu'il mesure</th><th>Sens</th><th>Poids</th></tr>${lignesCrit}</table></div>` +
+        `<h4>1. Concordance : la commune atteint-elle le profil ?</h4>` +
+        `<p>Sur chaque critère, on compare la commune <em>a</em> au profil <em>b</em>. La concordance partielle c(a, b) vaut :</p>` +
+        `<ul><li><strong>1</strong> si le retard de la commune est inférieur à <strong>q</strong>, le seuil d'indifférence ;</li>` +
+        `<li><strong>0</strong> si ce retard dépasse <strong>p</strong>, le seuil de préférence ;</li>` +
+        `<li>entre les deux, une valeur proportionnelle : <span class="electre-formule">(p − retard) ÷ (p − q)</span>.</li></ul>` +
+        `<p class="electre-petit">Exemple : pour ${electreEch(cx.cle)} (${electreEch(cx.nom)}) face à b₂, q = ${fmt(qx)} et p = ${fmt(px)}. Une commune ${fmt(retard)} sous b₂ obtient c = ${electreFmt(cEx)}.</p>` +
+        `<p>La <strong>concordance globale</strong> additionne ces dix valeurs avec leurs poids : <span class="electre-formule">C(a, b) = Σ poids × c(a, b)</span>. ` +
+        `Poids actuels : ${Object.entries(poidsDim).map(([d, x]) => `${nomsDim[d] || d} <strong>${electrePct(x, 1)}</strong>`).join(', ')}.</p>` +
 
-        `<h4>2. ${H} repères ${ref.corse ? "corses" : "nationaux"}, ${H + 1} classes</h4>` +
-        `<p>Pour chaque indicateur, les repères sont : ${noms.map(n => electreEch(n)).join(', ')}, calculés sur les ${cal.communes.toLocaleString('fr-FR')} ${ref.population} (chaque commune compte pour 1). ` +
-        `Ils découpent l'échelle en ${H + 1} classes :</p><ul>${classes}</ul>` +
-        (ref.corse && pctBas === 'P30' ? `<p class="electre-petit">Pourquoi les percentiles 30 et 70 plutôt que 20 et 80 : avec des repères corses aux percentiles 20 et 80, les classes extrêmes restent presque vides (moins de 5 % des communes corses chacune, quel que soit λ), ` +
-            `car il faut être sous le percentile 20 sur des indicateurs qui pèsent ensemble plus de 30 % du vote, ce qui est rare quand les indicateurs sont peu liés entre eux. Les percentiles 20-50-80 corses restent dans le menu comme analyse de sensibilité.</p>` : '') +
-        `<div class="electre-table-defile"><table class="electre-table electre-provenance"><tr><th>Critère</th>${courts.map(n => `<th>${electreEch(n)}</th>`).join('')}<th>Écart interquartile (${ref.nom})</th><th>q</th><th>p</th></tr>${lignesProfils}</table></div>` +
-        (ref.corse ? `<p class="electre-petit">Cho1 (quartiers prioritaires) : seules Ajaccio, Bastia et Porto-Vecchio ont un quartier prioritaire ; les percentiles corses valent donc tous 1 (« pas de quartier prioritaire ») et l'écart interquartile corse est nul : l'écart de référence est celui des communes françaises qui ont un quartier (${fmt(cfg.iqr.Cho1)}).</p>`
-                   : `<p class="electre-petit">Cho1 (quartiers prioritaires) : plus de 97 % des communes françaises n'en ont pas et valent 1 ; ses repères sont calculés sur les communes qui ont un quartier, et son écart de référence est l'écart interquartile de ces communes (${fmt(cfg.iqr.Cho1)}).</p>`) +
+        `<h4>2. Crédibilité et veto</h4>` +
+        `<p>La <strong>crédibilité</strong> σ(a, b) mesure à quel point on peut dire « a est au moins aussi bonne que b ». Sans veto, elle est égale à la concordance globale. ` +
+        `Avec le <strong>veto</strong> (seuil <strong>v</strong> = ${electreFmt(s.v_frac, 1)} écarts interquartiles), un critère très en retard la réduit, jusqu'à l'annuler : <span class="electre-formule">σ = C × Π (1 − d) ÷ (1 − C)</span>, sur les critères dont la discordance d dépasse C.</p>` +
 
-        `<h4>3. Le test indicateur par indicateur</h4>` +
-        `<p>Pour chaque repère, on regarde si la commune l'atteint sur chaque indicateur. Un petit retard ne compte pas contre elle, un retard net compte pleinement, et entre les deux le jugement est progressif :</p>` +
-        `<ul><li>retard inférieur à <strong>q</strong> (seuil d'indifférence${constants ? `, ${electreFmt(s.q_frac)} écart interquartile` : ''}) : indicateur <em>atteint</em> (1) ;</li>` +
-        `<li>retard supérieur à <strong>p</strong> (seuil de préférence${constants ? `, ${electreFmt(s.p_frac)} écart interquartile` : ''}) : <em>pas atteint</em> (0) ;</li>` +
-        `<li>entre les deux : une valeur entre 0 et 1, proportionnelle.</li></ul>` +
-        (constants ? '' : `<p class="electre-petit">Dans cette configuration, q et p dépendent du repère : p est le plus petit de ${electreFmt(s.p_frac)} écart interquartile et de la moitié de l'écart avec le repère voisin, q = p × ${electreFmt(s.q_frac / s.p_frac)}.</p>`) +
-        `<p class="electre-encadre">Exemple : pour ${electreEch(cx.cle)} (${electreEch(cx.nom)}), q = ${fmt(qx)} et p = ${fmt(px)} autour du repère « ${electreEch(noms[hMed])} ». ` +
-        `Une commune ${fmt(retard)} sous ce repère compte pour <strong>${electreFmt(cEx)}</strong> : <span class="electre-formule">(p − retard) ÷ (p − q) = (${fmt(px)} − ${fmt(retard)}) ÷ (${fmt(px)} − ${fmt(qx)})</span>.</p>` +
+        `<h4>3. Niveau de coupe λ et relations</h4>` +
+        `<p>On dit que <em>a</em> <strong>surclasse</strong> <em>b</em> (a S b) si σ(a, b) ≥ λ = <strong>${electreFmt(lam)}</strong>. En testant dans les deux sens, on obtient quatre relations :</p>` +
+        `<ul><li><strong>a ≻ b</strong>, préférence : a surclasse b, mais b ne surclasse pas a ;</li><li><strong>b ≻ a</strong> : l'inverse ;</li>` +
+        `<li><strong>a I b</strong>, indifférence : chacun surclasse l'autre ;</li><li><strong>a R b</strong>, incomparabilité : aucun ne surclasse l'autre. La commune est forte sur certains critères, faible sur d'autres.</li></ul>` +
 
-        `<h4>4. Le vote pondéré et le niveau d'exigence λ</h4>` +
-        `<p>Les dix résultats « votent » avec leurs poids : <span class="electre-formule">concordance = Σ poids × résultat</span>, entre 0 et 1. La commune <strong>dépasse le repère</strong> si ce vote atteint λ = <strong>${electreFmt(lam)}</strong>, ` +
-        `c'est-à-dire si des indicateurs qui pèsent au moins ${electrePct(lam)} du total l'atteignent. Plus λ est élevé, plus il est difficile de monter de classe.` +
-        `${cfg.lambda_provisoire ? ` La valeur par défaut (${electreFmt(cfg.lambda.defaut)}) est <strong>provisoire</strong> pour cette configuration : aucune valeur ne respecte la règle de choix (au moins 5 % des ${ref.corse ? 'communes corses' : 'communes françaises'} dans chaque classe, au plus 25 % de communes incomparables).`
-            : ` La valeur par défaut (${electreFmt(cfg.lambda.defaut)}) est la plus élevée qui laisse au moins 5 % des ${ref.corse ? 'communes corses' : 'communes françaises'} dans chaque classe (vue prudente) et au plus 25 % de communes incomparables, sans veto.`}</p>` +
-        `<p><strong>Veto</strong> (dans « Réglages », ${electreEtat.veto ? 'activé' : 'désactivé'}) : un indicateur en retard de plus de ${electreFmt(s.v_frac, 0)} écarts interquartiles sur un repère affaiblit le vote, jusqu'à bloquer le passage quel que soit le reste ` +
-        `(<span class="electre-formule">crédibilité = concordance × Π (1 − discordance) ÷ (1 − concordance)</span>, sur les indicateurs dont la discordance dépasse la concordance).</p>` +
+        `<h4>4. Deux règles d'affectation</h4>` +
+        `<ul><li><strong>Pessimiste</strong> (pseudo-conjonctive) : on descend depuis b₃ et on s'arrête au premier profil que la commune surclasse. Elle va dans la catégorie juste au-dessus de ce profil.</li>` +
+        `<li><strong>Optimiste</strong> (pseudo-disjonctive) : on monte depuis b₁ et on s'arrête au premier profil préféré à la commune. Elle va dans la catégorie juste en dessous de ce profil.</li>` +
+        `<li>Si les deux catégories diffèrent, c'est que la commune est <strong>incomparable</strong> à au moins un profil.</li></ul>` +
 
-        `<h4>5. Deux vues : prudente et favorable</h4>` +
-        `<ul><li><strong>Vue prudente</strong> (règle pessimiste) : on part du repère le plus haut et on descend ; la commune prend la classe juste au-dessus du premier repère qu'elle dépasse. C'est la classe qu'on peut affirmer.</li>` +
-        `<li><strong>Vue favorable</strong> (règle optimiste) : on part du repère le plus bas et on monte ; la commune s'arrête sous le premier repère qui lui est clairement supérieur. C'est la meilleure classe plausible.</li>` +
-        `<li>Quand les deux vues diffèrent, la commune a un <strong>profil contrasté</strong> : forte sur certains indicateurs, faible sur d'autres, ni clairement au-dessus ni clairement en dessous du repère.</li></ul>` +
+        `<h4>5. Robustesse</h4>` +
+        `<p>Le calcul est refait sur ${rob.tirages} tirages au hasard (méthode de type SMAA-TRI) : poids autour des poids actuels, λ de ${electreFmt(rob.lambda[0])} à ${electreFmt(rob.lambda[1])}, q de ${electreFmt(rob.q_frac[0])} à ${electreFmt(rob.q_frac[1])} écart interquartile, p de ${electreFmt(rob.p_sur_q[0], 0)} à ${electreFmt(rob.p_sur_q[1], 0)} fois q. ` +
+        `La robustesse est la part des tirages qui donnent la catégorie pessimiste la plus fréquente. Elle ne dépend donc pas de vos réglages de λ, q et p.</p>` +
 
-        `<h4>6. Les quatre cartes (menu « Carte », en haut à droite de la carte)</h4>` +
-        `<ul><li><strong>Situation, vue prudente</strong> et <strong>Situation, vue favorable</strong> : la classe de chaque commune.</li>` +
-        `<li><strong>Profil contrasté ?</strong> : l'écart entre les deux vues (0, 1, 2 classes ou plus).</li>` +
-        `<li><strong>Fiabilité du classement</strong> : part de ${rob.tirages} tirages qui redonnent la même classe (vue prudente) quand on fait varier au hasard les poids (autour des poids en vigueur), ` +
-        `λ (de ${electreFmt(rob.lambda[0])} à ${electreFmt(rob.lambda[1])}), q (de ${electreFmt(rob.q_frac[0])} à ${electreFmt(rob.q_frac[1])} écart interquartile) et p (${electreFmt(rob.p_sur_q[0], 0)} à ${electreFmt(rob.p_sur_q[1], 0)} fois q). ` +
-        `Fragile sous 50 %, très bonne à partir de 85 %.</li></ul>` +
-        `<p>Cliquer sur une commune ouvre sa fiche à droite : sa classe dans les deux vues, ses points forts et ses points faibles, et le détail du vote pour chaque repère.</p>` +
+        `<h4>6. Valeurs en vigueur</h4>` +
+        `<p class="electre-petit">Profils d'origine : ${electreEch((electreParams.configurations[electreEtat.configuration].noms_profils || profilNom0({})).join(', '))}, calculés sur les ${cal.communes.toLocaleString('fr-FR')} ${ref.population}.</p>` +
+        `<div class="electre-table-defile"><table class="electre-table electre-provenance electre-valeurs"><tr><th>Critère</th><th>Poids</th>${courts.map((n, h) => `<th>${electreNomB(h)} (${electreEch(n)})</th>`).join('')}<th>Écart interquartile</th><th>q</th><th>p</th></tr>${lignesCrit}</table></div>` +
+        `<ul>${cfg.lambda_provisoire ? `<li>La valeur de λ par défaut (${electreFmt(cfg.lambda.defaut)}) est <strong>provisoire</strong> : aucune ne laisse à la fois 5 % des communes dans chaque catégorie et moins de 25 % d'incomparables.</li>`
+            : `<li>La valeur de λ par défaut (${electreFmt(cfg.lambda.defaut)}) est la plus élevée qui laisse au moins 5 % des ${ref.population} dans chaque catégorie et au plus 25 % d'incomparables.</li>`}` +
+        `${calLam && !ref.corse ? `<li>Avec ces réglages, les communes de France se répartissent ainsi (C₁ à C₄, pessimiste) : ${calLam.pessimiste.map(x => `${electreFmt(x, 1)} %`).join(' / ')}.</li>` : ''}` +
+        `<li>${violations.length ? `Condition de séparation non respectée : ${violations.join(', ')}. Ces profils sont trop proches pour bien séparer les catégories.` : 'Condition de séparation des profils respectée sur tous les critères.'}</li>` +
+        (ref.corse ? `<li>Cho1 : trois communes corses seulement ont un quartier prioritaire. Les trois profils valent donc 1, et l'écart interquartile utilisé est celui des communes françaises qui en ont un.</li>` : '') +
+        (ref.corse ? `<li>Les profils viennent des communes corses : C₄ veut dire « haut en Corse », pas « haut en France ».</li>` : '') + `</ul>` +
 
-        `<h4>7. Référence et limites</h4>` +
-        `<ul>${calLam && !ref.corse ? `<li>Avec ces réglages, les communes de France se répartissent ainsi (vue prudente, de la classe la plus basse à la plus haute) : ${calLam.pessimiste.map(x => `${electreFmt(x, 1)} %`).join(' / ')}.</li>` : ''}` +
-        `${violations.length ? `<li>Pour certains indicateurs, deux repères voisins sont trop proches pour bien séparer les classes (condition de séparation non respectée) : ${violations.join(', ')}. Une commune peut alors être jugée proche des deux repères à la fois.</li>` : ''}` +
-        (ref.corse ? `<li>Repères corses : la classe dit où une commune se situe par rapport aux autres communes corses, pas par rapport à la France. Une commune « parmi les mieux placées de Corse » peut rester sous le niveau national.</li>` : '') +
-        `<li>ELECTRE TRI ne remplace pas l'indice : c'est une lecture complémentaire. Il n'existe pas à l'échelle des intercommunalités.</li>` +
-        `<li>Les autres configurations du menu « Réglages » sont des analyses de sensibilité (autres repères, autres poids, autres définitions d'Opp3).</li></ul>` +
-
-        `<h4>8. Sources des indicateurs</h4>` +
-        `<div class="electre-table-defile"><table class="electre-table electre-provenance"><tr><th>Critère</th><th>Source</th></tr>${crit.map(c => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${electreEch(c.provenance)}</td></tr>`).join('')}</table></div>`;
+        `<h4>7. Sources des indicateurs</h4>` +
+        `<div class="electre-table-defile"><table class="electre-table electre-provenance electre-sources"><tr><th>Critère</th><th>Source</th></tr>${crit.map(c => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${electreEch(c.provenance)}</td></tr>`).join('')}</table></div>`;
 }
 
 function electreBasculerComment(ouvrir) {
@@ -547,13 +551,16 @@ function electreRedessiner(recalculer = true) {
     // la fiche garde ses blocs dépliés quand elle est redessinée (stabilité qui arrive, λ qui bouge)
     const ouvert = [...document.querySelectorAll('#electre-fiche details, #electre-resume details')].map(d => d.open);
     const fiche = document.getElementById('electre-fiche');
-    fiche.innerHTML = electreEtat.selection ? electreCommuneHtml(electreEtat.selection) : '<div class="electre-invite">👆 Cliquez sur une commune pour voir où elle se situe, ses points forts et ses points faibles.</div>';
+    fiche.innerHTML = electreEtat.selection ? electreCommuneHtml(electreEtat.selection) : '<div class="electre-invite">👆 Cliquez sur une commune pour voir son affectation et ses relations avec les profils.</div>';
     document.querySelectorAll('#electre-resume details, #electre-fiche details').forEach((d, k) => { if (ouvert[k]) d.open = true; });
 }
 
 function electreSelectionner(nom) {
     electreEtat.selection = nom;
     electreRedessiner(false);
+    // panneau de gauche, volet « Valeurs d'une commune » : même commune (sans effacer des curseurs en cours si elle y est déjà)
+    const liste = document.getElementById('communeSelect');
+    if (liste && liste.value !== nom && typeof afficherCommune === 'function') { liste.value = nom; afficherCommune(nom); }
 }
 
 // Appelé par script.js quand les indicateurs ou p_k changent (curseurs du panneau commune)
@@ -573,24 +580,167 @@ function electreMajReferentiel() {
     if (q && refs[ref.cle]) q.textContent = refs[ref.cle].question;
     const note = document.getElementById('electre-sensibilite');
     if (note) {
-        note.hidden = !!cfg.referentiel;
-        note.textContent = cfg.referentiel ? '' : `analyse de sensibilité : ${cfg.libelle}`;
+        note.hidden = !!cfg.referentiel && !cfg.modifiee;
+        note.textContent = [cfg.referentiel ? '' : `analyse de sensibilité : ${cfg.libelle}`, cfg.modifiee ? 'paramètres modifiés' : ''].filter(Boolean).join(' · ');
     }
+}
+
+// ---------- Panneau de gauche : réglage des paramètres (poids, profils, seuils) ----------
+// electreEtat.reglages ne contient que ce que l'utilisateur a changé ; null = valeurs de la configuration.
+
+const ELECTRE_DIMENSIONS = { Opp: 'Opportunités', Cho: 'Choix', Vec: 'Vécu' };
+const electreConfigOrigine = () => electreParams.configurations[electreEtat.configuration];
+const electrePoidsOrigine = () => Object.fromEntries(electrePoids(electreParams, electreConfigOrigine()).map((w, j) => [electreParams.criteres[j].cle, 100 * w]));
+const electreMemes = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const electreArrondi = x => String(Number(Number(x).toPrecision(5)));
+
+// Applique les réglages : revenus aux valeurs d'origine, ils ne comptent plus comme modifiés
+function electreAppliquerReglages() {
+    const r = electreEtat.reglages, o = electreConfigOrigine();
+    if (r.poids && electreMemes(r.poids, electrePoidsOrigine())) r.poids = null;
+    if (r.profils && electreMemes(r.profils, o.profils)) r.profils = null;
+    if (r.seuils && electreMemes(r.seuils, o.seuils)) r.seuils = null;
+    electreMajReferentiel();
+    electreMajParametres();
+    electreRedessiner(true);
+}
+
+function electreErreurReglage(texte) {
+    const e = document.getElementById('electre-param-erreur');
+    e.textContent = texte; e.hidden = !texte;
+}
+
+// Construit les champs (au choix d'une configuration ou à la réinitialisation)
+function electreRemplirParametres() {
+    const zonePoids = document.getElementById('electre-poids'), zoneProfils = document.getElementById('electre-profils');
+    if (!zonePoids || !zoneProfils) return;
+    const crit = electreParams.criteres, dims = [...new Set(crit.map(c => c.dimension))];
+    zonePoids.innerHTML = dims.map(d => `<div class="electre-param-ligne electre-param-dim"><label for="electre-poids-${d}">${electreEch(ELECTRE_DIMENSIONS[d] || d)}</label>` +
+        `<input type="range" id="electre-poids-${d}" data-dimension="${d}" min="0" max="100" step="1"><output data-part-dimension="${d}"></output></div>`).join('') +
+        `<details class="electre-param-plus"><summary>Poids de chaque critère</summary>${crit.map(c => `<div class="electre-param-ligne"><label for="electre-poids-${c.cle}">${electreEch(c.cle)} · ${electreEch(c.nom)}</label>` +
+            `<input type="number" id="electre-poids-${c.cle}" data-critere="${c.cle}" min="0" max="100" step="any"><output data-part-critere="${c.cle}"></output></div>`).join('')}</details>`;
+    zoneProfils.innerHTML = `<table class="electre-table electre-param-profils"><tr><th>Critère</th>${[0, 1, 2].map(h => `<th>${electreNomB(h)}</th>`).join('')}</tr>${crit.map(c => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td>` +
+        `${[0, 1, 2].map(h => `<td><input type="number" step="any" data-profil="${c.cle}" data-h="${h}" aria-label="${electreEch(c.nom)}, ${electreNomB(h)}"></td>`).join('')}</tr>`).join('')}</table>`;
+    electreMajParametres();
+}
+
+// Met les champs et les libellés à jour des réglages en cours
+function electreMajParametres() {
+    const zone = document.getElementById('electre-parametres');
+    if (!zone || !document.getElementById('electre-poids')) return;
+    const cfg = electreCfg(), crit = electreParams.criteres, w = electrePoids(electreParams, cfg), brut = electreEtat.reglages.poids || electrePoidsOrigine();
+    const ecrire = (el, v) => { if (el && el !== document.activeElement) el.value = v; };       // on ne réécrit pas le champ en cours de saisie
+    for (const [id, cle] of [['electre-q', 'q_frac'], ['electre-p', 'p_frac'], ['electre-v', 'v_frac']]) {
+        document.getElementById(id).value = cfg.seuils[cle];
+        document.getElementById(`${id}-val`).textContent = electreFmt(cfg.seuils[cle]);
+    }
+    document.getElementById('electre-v').disabled = !electreEtat.veto;
+    for (const d of new Set(crit.map(c => c.dimension))) {
+        const cles = crit.filter(c => c.dimension === d).map(c => c.cle);
+        document.getElementById(`electre-poids-${d}`).value = cles.reduce((s, k) => s + brut[k], 0);
+        zone.querySelector(`[data-part-dimension="${d}"]`).textContent = electrePct(crit.reduce((s, c, j) => s + (c.dimension === d ? w[j] : 0), 0), 1);
+    }
+    crit.forEach((c, j) => {
+        ecrire(zone.querySelector(`[data-critere="${c.cle}"]`), electreArrondi(brut[c.cle]));
+        zone.querySelector(`[data-part-critere="${c.cle}"]`).textContent = electrePct(w[j], 1);
+        [0, 1, 2].forEach(h => ecrire(zone.querySelector(`[data-profil="${c.cle}"][data-h="${h}"]`), electreArrondi(cfg.profils[c.cle][h])));
+    });
+    const lamModifie = Math.abs(electreEtat.lambda - cfg.lambda.defaut) > 1e-9 || electreEtat.veto;
+    document.getElementById('electre-param-etat').textContent = cfg.modifiee || lamModifie ? 'Paramètres modifiés' : 'Paramètres d\'origine';
+    document.getElementById('electre-reinitialiser').disabled = !(cfg.modifiee || lamModifie);
+    const sep = electreSeparation(electrePreparer(electreParams, electreOptions()), crit);
+    document.getElementById('electre-separation').textContent = sep.length
+        ? `Condition de séparation non respectée sur ${[...new Set(sep.map(v => v.cle))].join(', ')} : deux profils y sont trop proches par rapport à p.`
+        : 'Condition de séparation respectée sur tous les critères.';
+}
+
+function electreReglerSeuil(cle, valeur) {
+    const s = { ...electreCfg().seuils, [cle]: valeur };
+    // q ≤ p ≤ v : le seuil bougé pousse ses voisins
+    if (cle === 'q_frac') s.p_frac = Math.max(s.p_frac, s.q_frac);
+    if (cle === 'p_frac') s.q_frac = Math.min(s.q_frac, s.p_frac);
+    if (cle === 'v_frac') { s.p_frac = Math.min(s.p_frac, s.v_frac); s.q_frac = Math.min(s.q_frac, s.p_frac); }
+    s.v_frac = Math.max(s.v_frac, s.p_frac);
+    electreEtat.reglages.seuils = s;
+    electreErreurReglage('');
+    electreAppliquerReglages();
+}
+
+// Poids bruts (le total n'a pas à faire 100 : electreConfig les ramène à 1). dimension : ses critères gardent leurs proportions (parts égales s'ils étaient tous à 0)
+function electreReglerPoids({ dimension, critere }, valeur) {
+    const brut = { ...(electreEtat.reglages.poids || electrePoidsOrigine()) };
+    if (!isFinite(valeur) || valeur < 0) { electreErreurReglage('Un poids doit être un nombre positif ou nul.'); return; }
+    if (dimension) {
+        const cles = electreParams.criteres.filter(c => c.dimension === dimension).map(c => c.cle), total = cles.reduce((s, k) => s + brut[k], 0);
+        for (const k of cles) brut[k] = total > 0 ? brut[k] * valeur / total : valeur / cles.length;
+    } else brut[critere] = valeur;
+    if (!(Object.values(brut).reduce((s, x) => s + x, 0) > 0)) { electreErreurReglage('Au moins un poids doit être supérieur à 0.'); electreMajParametres(); return; }
+    electreEtat.reglages.poids = brut;
+    electreErreurReglage('');
+    electreAppliquerReglages();
+}
+
+function electreReglerProfil(cle, h, valeur) {
+    const b = [...electreCfg().profils[cle]];
+    b[h] = valeur;
+    if (!isFinite(valeur) || !(b[0] <= b[1] && b[1] <= b[2])) { electreErreurReglage(`${cle} : il faut b₁ ≤ b₂ ≤ b₃. La valeur saisie n'est pas prise en compte.`); return false; }
+    electreEtat.reglages.profils = { ...electreCfg().profils, [cle]: b };
+    electreErreurReglage('');
+    electreAppliquerReglages();
+    return true;
+}
+
+function electreReinitialiserParametres() {
+    electreEtat.veto = false;
+    document.getElementById('electre-veto').checked = false;
+    electreErreurReglage('');
+    electreChoisirConfiguration(electreEtat.configuration);
+    electreRedessiner(true);
+}
+
+// Volet affiché dans le panneau de gauche : « parametres » (ELECTRE) ou « commune » (valeurs des indicateurs)
+function electreChoisirVolet(volet) {
+    document.body.setAttribute('data-electre-volet', volet);
+    document.querySelectorAll('.electre-volet').forEach(b => b.setAttribute('aria-selected', String(b.dataset.electreVolet === volet)));
+}
+
+function electreBrancherParametres() {
+    const zone = document.getElementById('electre-parametres');
+    if (!zone) return;
+    zone.addEventListener('input', e => {
+        const t = e.target;
+        if (t.dataset.seuil) electreReglerSeuil(t.dataset.seuil, Number(t.value));
+        else if (t.dataset.dimension) electreReglerPoids({ dimension: t.dataset.dimension }, Number(t.value));
+    });
+    // nombres saisis au clavier : pris en compte à la validation du champ, pas à chaque touche
+    zone.addEventListener('change', e => {
+        const t = e.target, nombre = t.value === '' ? NaN : Number(t.value);
+        let ok = true;
+        if (t.dataset.critere) { electreReglerPoids({ critere: t.dataset.critere }, nombre); }
+        else if (t.dataset.profil) ok = electreReglerProfil(t.dataset.profil, Number(t.dataset.h), nombre);
+        else return;
+        if (!ok || t.value === '') { t.blur(); electreMajParametres(); }
+    });
+    document.getElementById('electre-reinitialiser').addEventListener('click', electreReinitialiserParametres);
 }
 
 // Change de configuration (profils et seuils) : le curseur reprend la plage et le lambda par défaut de la configuration
 function electreChoisirConfiguration(cle) {
     electreEtat.configuration = cle;
+    electreEtat.reglages = { poids: null, profils: null, seuils: null };       // les réglages manuels portent sur les valeurs de la configuration : on repart des siennes
     const lam = electreCfg().lambda, curseur = document.getElementById('electre-lambda');
-    curseur.min = lam.min; curseur.max = lam.max; curseur.step = lam.pas; curseur.value = lam.defaut;
+    curseur.min = lam.min; curseur.max = 1; curseur.step = lam.pas; curseur.value = lam.defaut;
     electreMajLambda(lam.defaut);
     const choix = document.getElementById('electre-config');
     if (choix && choix.value !== cle) choix.value = cle;
+    if (choix) choix.title = electreCfg().libelle;       // libellé coupé dans le menu
+    electreRemplirParametres();
     electreMajReferentiel();
 }
 
 // Boutons « par rapport à la Corse / à la France » : configuration du référentiel choisi
 function electreChoisirReferentiel(nom) {
+    electreErreurReglage('');
     electreChoisirConfiguration(electreConfigReferentiel(electreParams, nom));
     electreRedessiner(true);
 }
@@ -637,17 +787,18 @@ async function initialiserOngletElectre() {
             layer.on('click', () => electreSelectionner(f.properties.nom));
         },
     }).addTo(electreCarte);
-    curseur.addEventListener('input', () => { electreMajLambda(Number(curseur.value)); electreRedessiner(true); });
+    curseur.addEventListener('input', () => { electreMajLambda(Number(curseur.value)); electreMajParametres(); electreRedessiner(true); });
+    electreBrancherParametres();
     document.getElementById('electre-carte').addEventListener('change', function () { electreEtat.carte = this.value; electreRedessiner(false); });
-    document.getElementById('electre-veto').addEventListener('change', function () { electreEtat.veto = this.checked; electreRedessiner(true); });
-    choix.addEventListener('change', function () { electreChoisirConfiguration(this.value); electreRedessiner(true); });
+    document.getElementById('electre-veto').addEventListener('change', function () { electreEtat.veto = this.checked; electreMajParametres(); electreRedessiner(true); });
+    choix.addEventListener('change', function () { electreErreurReglage(''); electreChoisirConfiguration(this.value); electreRedessiner(true); });
     document.querySelectorAll('input[name="electre-referentiel"]').forEach(r => r.addEventListener('change', function () { if (this.checked) electreChoisirReferentiel(this.value); }));
     electreRedessiner(false);
     electreCalculerStabilite();
-    setTimeout(() => { electreCarte.invalidateSize(); electreCarte.fitBounds(electreCouche.getBounds(), { padding: [8, 8], animate: false }); }, 150);
+    setTimeout(() => { electreCarte.invalidateSize(); electreCarte.fitBounds(electreCouche.getBounds(), { paddingTopLeft: [8, 56], paddingBottomRight: [8, 8], animate: false }); }, 150);
 }
 
-// Ouverture de l'onglet : l'initialisation est déclenchée ici (comme pour l'Évolution) ; panneau latéral masqué dans cet onglet
+// Ouverture de l'onglet : l'initialisation est déclenchée ici (comme pour l'Évolution) ; le panneau de gauche y montre les paramètres
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('DOMContentLoaded', () => {
         const boutonComment = document.getElementById('electre-bouton-comment'), fenetreComment = document.getElementById('electre-comment');
@@ -657,6 +808,14 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             document.addEventListener('click', e => { if (!fenetreComment.hidden && !e.target.closest('.electre-comment-zone')) electreBasculerComment(false); });
             document.addEventListener('keydown', e => { if (e.key === 'Escape' && !fenetreComment.hidden) { electreBasculerComment(false); boutonComment.focus(); } });
         }
+        document.querySelectorAll('.electre-volet').forEach(b => b.addEventListener('click', () => electreChoisirVolet(b.dataset.electreVolet)));
+        electreChoisirVolet('parametres');
+        // commune choisie dans la liste du panneau : l'onglet ELECTRE TRI la sélectionne aussi
+        const valider = document.getElementById('validerCommune');
+        if (valider) valider.addEventListener('click', () => {
+            const nom = document.getElementById('communeSelect').value;
+            if (electreInitialise && electreIndex(nom) >= 0) electreSelectionner(nom);
+        });
         document.querySelectorAll('.tab-button').forEach(b => b.addEventListener('click', () => {
             const ici = b.getAttribute('data-tab') === 'electretab';
             if (!ici && fenetreComment) electreBasculerComment(false);
@@ -670,6 +829,6 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         electreConfig, electreConfigReferentiel, electreAjuster, electrePreparer, electreOrienter, electreConcordance, electreDiscordance, electreCredibilite, electreComparer, electreClasser, electreDetail,
-        electrePrng, electreGamma, electreDirichlet, electreStabilite, electreCommentHtml,
+        electrePrng, electreGamma, electreDirichlet, electreStabilite, electreSeparation, electreRelation, electreCommentHtml,
     };
 }

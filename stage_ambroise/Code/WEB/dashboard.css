@@ -3120,18 +3120,13 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
 #resultCommune #comparaisonCommune td .valeur-reelle { white-space: normal; }
 
 /* ============================================
-   ONGLET ELECTRE TRI (classement par rapport au niveau national)
+   ONGLET ELECTRE TRI
    ============================================ */
 #electretab { display: none; height: 100%; overflow: hidden; }
 #electretab.active { display: flex; flex-direction: column; }
-body.mode-electre aside { display: none; }
 body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !important; }
 .electre-entete { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 6px 14px; border-bottom: 1px solid #ddd; background: #fafafa; font-size: 13px; }
 .electre-titre { font-size: 14px; }
-.electre-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid #888; border-radius: 50%; font-size: 14px; color: #444; background: #fff; cursor: help; }
-.electre-info:focus { outline: 2px solid #4a90d9; outline-offset: 1px; }
-.electre-info-texte { display: none; position: absolute; top: 28px; left: 0; z-index: 2000; width: min(640px, 85vw); padding: 10px 12px; background: #fff; color: #222; border: 1px solid #aaa; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); font-size: 12px; line-height: 1.45; cursor: default; }
-.electre-info:hover .electre-info-texte, .electre-info:focus .electre-info-texte, .electre-info:focus-within .electre-info-texte { display: block; }
 .electre-choix, .electre-option { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .electre-choix select { padding: 3px 6px; }
 .electre-choix input[type="range"] { width: 130px; }
@@ -3143,7 +3138,7 @@ body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !i
 .electre-legende h3 { margin: 0 0 5px 0; font-size: 12.5px; }
 .electre-classe { display: flex; align-items: center; margin: 2px 0; }
 .electre-classe i { width: 18px; height: 12px; display: inline-block; margin-right: 6px; border: 1px solid #666; flex: 0 0 auto; }
-.electre-panneau { flex: 0 0 600px; border-left: 1px solid #ddd; background: #fafafa; overflow-y: auto; padding: 8px 12px; box-sizing: border-box; font-size: 12px; line-height: 1.4; }
+.electre-panneau { flex: 0 0 440px; border-left: 1px solid #ddd; background: #fafafa; overflow-y: auto; padding: 8px 12px; box-sizing: border-box; font-size: 12px; line-height: 1.4; }
 .electre-panneau h4 { margin: 4px 0 4px 0; font-size: 14px; }
 .electre-panneau h5 { margin: 10px 0 2px 0; font-size: 12.5px; }
 .electre-fiche { margin-top: 10px; padding-top: 6px; border-top: 2px solid #cfd8e3; }
@@ -3159,16 +3154,9 @@ body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !i
 .electre-croise td:first-child, .electre-croise th:first-child { text-align: left; }
 
 /* ELECTRE TRI : lecture simple pour un décideur (barres Corse / France, échelle des classes, points forts et faibles, jauges) */
-.electre-info-texte ul { margin: 4px 0 0 0; padding-left: 18px; }
-.electre-info-texte li { margin: 3px 0; }
-.electre-reglages { position: relative; }
-.electre-reglages > summary { cursor: pointer; padding: 3px 10px; border: 1px solid #aaa; border-radius: 4px; background: #fff; list-style: none; font-size: 12.5px; }
-.electre-reglages > summary::-webkit-details-marker { display: none; }
-.electre-reglages[open] > summary { background: #e8f1fb; border-color: #4a90d9; }
-.electre-reglages-corps { position: absolute; top: 30px; left: 0; z-index: 2000; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #fff; border: 1px solid #aaa; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); white-space: nowrap; }
 .electre-barres { margin: 6px 0 8px 0; }
 .electre-barre-ligne { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-.electre-barre-nom { flex: 0 0 48px; font-weight: 600; font-size: 12px; }
+.electre-barre-nom { flex: 0 0 84px; font-weight: 600; font-size: 12px; }
 .electre-barre { flex: 1 1 auto; display: flex; height: 26px; border: 1px solid #888; border-radius: 4px; overflow: hidden; background: #eee; }
 .electre-segment { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 600; text-shadow: 0 0 2px rgba(0, 0, 0, 0.55); min-width: 0; overflow: hidden; }
 .electre-lead { margin: 6px 0 4px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
@@ -3200,7 +3188,7 @@ body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !i
 .electre-jauge { flex: 0 0 auto; display: inline-flex; gap: 2px; }
 .electre-case { width: 16px; height: 10px; border-radius: 2px; background: #ddd; display: inline-block; }
 .electre-case.pleine { background: var(--c); }
-.electre-val { margin-left: auto; font-size: 11.5px; color: #444; white-space: nowrap; }
+.electre-val { margin-left: auto; font-size: 11.5px; color: #444; text-align: right; }
 .electre-invite { padding: 14px 10px; background: #eef4fb; border: 1px dashed #4a90d9; border-radius: 6px; font-size: 13px; text-align: center; }
 
 /* « Comment ça marche ? » : une seule fenêtre d'explication détaillée (remplace l'encart toujours ouvert qui prenait la place de la carte) */
@@ -3233,8 +3221,6 @@ body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !i
 .electre-sensibilite { color: #7a4a00; font-style: italic; }
 .electre-sensibilite[hidden] { display: none; }
 /* « ? » : même pastille que les autres aides */
-#electretab .electre-info { border: none; background: #1f5f99; color: #fff; font-size: 13px; font-weight: 700; }
-#electretab .electre-info-texte { font-size: 12.5px; font-weight: 400; text-align: left; }
 #electretab .electre-bouton { color: #222; box-shadow: none; margin: 0; }
 #electretab .electre-carte-choix { white-space: nowrap; }
 /* contraste : texte foncé sur les deux classes claires ; classes hors de la fourchette : fond pâli (et non opacité, qui pâlissait aussi le texte) */
@@ -3244,3 +3230,54 @@ body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !i
 #electretab .electre-marche:not(.dedans) * { text-shadow: none; font-weight: 500; }
 #comparertab .comparer-moins { color: #9a5200; }
 #comparertab .comparer-plus { color: #1f6299; }
+
+/* ELECTRE TRI : panneau de gauche (paramètres, ou valeurs d'une commune) */
+.electre-volets, .electre-parametres, .electre-aide-commune { display: none; }
+body.mode-electre:not(.mode-echelle-epci) { --sidebar-width: 380px; }
+body.mode-electre:not(.mode-echelle-epci) aside { padding: var(--spacing-md); }
+body.mode-electre:not(.mode-echelle-epci) .electre-volets { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 2px solid var(--border-light); }
+body.mode-electre:not(.mode-echelle-epci)[data-electre-volet="parametres"] .electre-parametres { display: block; }
+body.mode-electre:not(.mode-echelle-epci)[data-electre-volet="parametres"] aside > .section { display: none; }
+body.mode-electre:not(.mode-echelle-epci)[data-electre-volet="commune"] .electre-aide-commune { display: block; margin: 0 0 10px; font-size: 13px; }
+body.mode-electre aside > .section-telechargement { display: none; }
+aside .electre-volet { flex: 1 1 0; margin: 0; padding: 8px 6px; border: none; border-radius: 6px 6px 0 0; background: transparent; color: #444; font-size: 13px; font-weight: 600; box-shadow: none; cursor: pointer; }
+aside .electre-volet[aria-selected="true"] { background: #1f5f99; color: #fff; }
+.electre-parametres { font-size: 13px; }
+.electre-parametres fieldset { min-width: 0; margin: 0 0 10px; padding: 6px 10px 8px; border: 1px solid #cfd8e3; border-radius: 6px; background: #fff; }
+.electre-parametres legend { padding: 0 4px; font-weight: 700; color: #1a3a5c; }
+.electre-param-tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; }
+.electre-param-ligne { display: grid; grid-template-columns: 118px minmax(0, 1fr) 54px; align-items: center; gap: 8px; min-height: 28px; }
+.electre-param-ligne output { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.electre-param-ligne input { margin: 0; min-width: 0; width: 100%; }
+.electre-param-aide { margin: 4px 0 0; font-size: 12px; color: #555; line-height: 1.4; }
+.electre-param-config { display: block; margin: 8px 0 3px; }
+.electre-param-config span { color: #555; font-size: 12px; }
+.electre-param-plus > summary { cursor: pointer; margin: 6px 0; color: #1a5fb4; }
+.electre-param-plus .electre-param-ligne { grid-template-columns: minmax(0, 1fr) 84px 54px; }
+.electre-parametres input[type="number"] { padding: 3px 5px; font-size: 12px; -moz-appearance: textfield; }
+.electre-parametres input[type="number"]::-webkit-inner-spin-button { display: none; }
+.electre-param-profils th { text-align: center; }
+.electre-param-profils td { padding: 2px; }
+.electre-param-profils td:not(:first-child) { width: 66px; }
+.electre-param-erreur { margin-bottom: 8px; padding: 6px 8px; border-left: 4px solid #b2182b; background: #fbebeb; color: #7a0f1d; }
+.electre-param-erreur[hidden] { display: none; }
+.electre-parametres .electre-bouton { margin: 0; color: #222; box-shadow: none; }
+.electre-parametres .electre-bouton:disabled { color: #666; background: #f0f0f0; cursor: default; opacity: 1; }
+@media (max-width: 1200px) {
+  body.mode-electre:not(.mode-echelle-epci) { --sidebar-width: 340px; }
+  .electre-panneau { flex-basis: 380px; }
+}
+/* bouton « Comment ça marche ? » bien visible, et schéma des catégories */
+#electretab #electre-bouton-comment { padding: 6px 14px; border: 1px solid #1f5f99; background: #1f5f99; color: #fff; font-size: 14px; font-weight: 600; }
+#electretab #electre-bouton-comment:hover, #electretab #electre-bouton-comment[aria-expanded="true"] { background: #174a78; }
+.electre-schema { display: flex; align-items: stretch; margin: 10px 0; max-width: 640px; }
+.electre-schema-c { flex: 1 1 0; padding: 10px 0; text-align: center; font-size: 15px; font-weight: 700; color: #fff; }
+.electre-schema-c2, .electre-schema-c3 { color: #111; }
+.electre-schema-b { flex: 0 0 34px; align-self: center; text-align: center; font-weight: 700; color: #1a3a5c; }
+#electretab .electre-comment { font-size: 13.5px; }
+#electretab .electre-sources td:nth-child(2) { text-align: left; white-space: normal; }
+.electre-relations td { vertical-align: baseline; }
+#electretab .electre-table th, .electre-parametres .electre-table th { text-transform: none; letter-spacing: 0; }
+#electretab .electre-comment-fermer { color: #222; margin: 0; box-shadow: none; }
+#electretab .electre-comment p { color: #222; }
+#electretab .electre-comment .electre-petit { color: #555; }

@@ -24,7 +24,7 @@
   var PROFILS = { citoyen: 'Citoyen·ne', decideur: 'Décideur·se', chercheur: 'Chercheur·se' };
   var profil = new URLSearchParams(window.location.search).get('profil');
   // Onglet ELECTRE TRI : réservé au profil chercheur
-  if (profil !== 'chercheur') document.querySelectorAll('[data-tab="electretab"], #electretab').forEach(function (e) { e.remove(); });
+  if (profil !== 'chercheur') document.querySelectorAll('[data-tab="electretab"], #electretab, .electre-volets, .electre-aide-commune, #electre-parametres').forEach(function (e) { e.remove(); });
   if (!PROFILS[profil]) return;
   document.body.setAttribute('data-profil', profil);
   var aside = document.querySelector('#app > aside');

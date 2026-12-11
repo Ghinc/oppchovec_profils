@@ -1,5 +1,5 @@
 'use strict';
-// Onglet ELECTRE TRI dans un vrai navigateur : carte colorée par classe (= référence Python), message simple Corse / France, réglages repliés (λ, veto),
+// Onglet ELECTRE TRI dans un vrai navigateur : carte colorée par classe (= référence Python), affectations pessimiste et optimiste, réglages dans le panneau de gauche,
 // fiche d'une commune lisible d'un coup d'œil (échelle avec fourchette, points forts et faibles, jauges), recalcul quand on modifie une commune.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -36,11 +36,14 @@ const comparer = (r, g, msg) => {
   assert.deepEqual(ecarts, [], `${msg} : ${ecarts.length} communes différentes`);
 };
 
-test('ELECTRE TRI : l\'onglet s\'ouvre, la carte colore chaque commune selon sa classe (= référence Python), le message Corse / France est clair, le panneau latéral est masqué', { skip: sauter }, async () => {
+test('ELECTRE TRI : l\'onglet s\'ouvre, la carte colore chaque commune selon sa classe (= référence Python), catégories C₁ à C₄, le panneau de gauche montre les paramètres', { skip: sauter }, async () => {
   await avecAppli(async ({ page, nouvellesErreurs }) => {
     assert.ok(await page.locator('aside').isVisible());
     await ouvrir(page);
-    assert.ok(!(await page.locator('aside').isVisible()), 'panneau latéral masqué dans l\'onglet');
+    assert.ok(await page.locator('#electre-parametres').isVisible(), 'paramètres dans le panneau de gauche');
+    assert.ok(!(await page.locator('#communeSelect').isVisible()), 'sélection de commune dans l’autre volet');
+    const legende = await page.locator('#electre-legende').innerText();
+    for (const c of ['C₁ : sous b₁', 'C₂ : entre b₁ et b₂', 'C₃ : entre b₂ et b₃', 'C₄ : au-dessus de b₃']) assert.ok(legende.includes(c), c);
     const g = reference.grille[cle(LAM, false, false)];
     comparer(await classesPage(page), g, `classes par défaut (configuration ${DEFAUT}, λ = ${lam2(LAM)})`);
     // couleur de chaque polygone = couleur de la classe de la vue prudente
@@ -49,17 +52,18 @@ test('ELECTRE TRI : l\'onglet s\'ouvre, la carte colore chaque commune selon sa 
     communes.forEach((c, i) => assert.equal(couleurs[c], params.classes[g.pessimiste[i]].couleur, c));
     // barres : Corse (effectifs de la vue prudente) puis France ; 4 segments chacune
     const barres = page.locator('#electre-resume .electre-barre-ligne');
-    assert.equal(await barres.count(), 2, 'une barre pour la Corse, une pour la France');
+    assert.equal(await barres.count(), 3, 'pessimiste, optimiste, France');
     const effectifs = [0, 1, 2, 3].map((h) => g.pessimiste.filter((x) => x === h).length);
     const nCorse = await barres.nth(0).locator('.electre-segment').evaluateAll((s) => s.map((x) => Number(x.dataset.n)));
-    assert.deepEqual(nCorse, effectifs, 'effectifs de la barre Corse = référence Python');
-    assert.equal(await barres.nth(1).locator('.electre-segment').count(), 4);
-    const largeurs = await barres.nth(1).locator('.electre-segment').evaluateAll((s) => s.map((x) => parseFloat(x.style.width)));
+    assert.deepEqual(nCorse, effectifs, 'effectifs pessimistes = référence Python');
+    const nOpt = await barres.nth(1).locator('.electre-segment').evaluateAll((s) => s.map((x) => Number(x.dataset.n)));
+    assert.deepEqual(nOpt, [0, 1, 2, 3].map((h) => g.optimiste.filter((x) => x === h).length), 'effectifs optimistes');
+    assert.equal(await barres.nth(2).locator('.electre-segment').count(), 4);
+    const largeurs = await barres.nth(2).locator('.electre-segment').evaluateAll((s) => s.map((x) => parseFloat(x.style.width)));
     assert.ok(Math.abs(largeurs.reduce((a, b) => a + b, 0) - 100) < 0.5, `la barre de la France somme à 100 % : ${largeurs}`);
-    // trois phrases en tête : classe la plus basse, niveau national, profil contrasté
     const lead = (await page.locator('#electre-resume .electre-lead').textContent()).replace(/\s+/g, ' ');
     const incomp = g.pessimiste.filter((x, i) => x !== g.optimiste[i]).length;
-    assert.ok(lead.includes(`${incomp} communes ont un profil contrasté`), lead);
+    assert.ok(lead.includes(`${incomp} communes ont deux affectations différentes`), lead);
     const partFrance = Math.round(params.configurations[DEFAUT].calibrage_france.resultats.find((r) => r.lambda === LAM).pessimiste[0]);
     assert.ok(lead.includes(`contre ${partFrance} % des communes françaises`), lead);
     assert.equal(await page.locator('#electre-resume .electre-lead li').count(), 3);
@@ -70,12 +74,10 @@ test('ELECTRE TRI : l\'onglet s\'ouvre, la carte colore chaque commune selon sa 
   });
 });
 
-test('ELECTRE TRI : les réglages (λ, veto) sont repliés et redonnent les classes de la référence Python', { skip: sauter }, async () => {
+test('ELECTRE TRI : les réglages (λ, veto) sont dans le panneau de gauche et redonnent les classes de la référence Python', { skip: sauter }, async () => {
   await avecAppli(async ({ page, nouvellesErreurs }) => {
     await ouvrir(page);
-    assert.ok(!(await page.locator('#electre-lambda').isVisible()), 'réglages repliés par défaut');
-    await page.click('.electre-reglages > summary');
-    assert.ok(await page.locator('#electre-lambda').isVisible(), 'réglages dépliés');
+    assert.ok(await page.locator('#electre-lambda').isVisible(), 'réglages dans le panneau de gauche');
     assert.equal((await page.locator('#electre-lambda-val').textContent()).trim(), lam2(LAM), 'λ par défaut de la configuration');
     const reglerLambda = (lam) => page.$eval('#electre-lambda', (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, lam);
     await reglerLambda(0.6);
@@ -95,7 +97,6 @@ test('ELECTRE TRI : les réglages (λ, veto) sont repliés et redonnent les clas
 test('ELECTRE TRI : le choix de la configuration (celle du rapport par défaut, les autres en analyses de sensibilité) redonne les classes de la référence Python', { skip: sauter }, async () => {
   await avecAppli(async ({ page, nouvellesErreurs }) => {
     await ouvrir(page);
-    await page.click('.electre-reglages > summary');
     assert.deepEqual(await page.locator('#electre-config option').evaluateAll((o) => o.map((x) => x.value)),
       Object.keys(params.configurations));
     assert.deepEqual((await page.locator('#electre-config option').evaluateAll((o) => o.map((x) => x.value))).slice(0, 2), [CORSE, DEFAUT], 'les deux référentiels en tête de liste');
@@ -152,12 +153,12 @@ test('ELECTRE TRI : fiche d\'une commune (échelle avec fourchette, points forts
     await page.evaluate((n) => electreSelectionner(n), nom);
     const fiche = page.locator('#electre-fiche');
     const texte = (await fiche.textContent()).replace(/\s+/g, ' ');
-    for (const mot of [nom, 'vue prudente', 'vue favorable', 'Points forts', 'Points faibles', 'Fiabilité', 'Voir le calcul']) assert.ok(texte.includes(mot), `« ${mot} » absent : ${texte.slice(0, 200)}`);
+    for (const mot of [nom, 'pessimiste', 'optimiste', 'Critères ≥ b₂', 'Critères < b₁', 'Relations de surclassement', 'σ(a, b)', 'incomparable', 'Robustesse', 'Voir le calcul']) assert.ok(texte.includes(mot), `« ${mot} » absent : ${texte.slice(0, 200)}`);
     // échelle : la fourchette va de la vue prudente à la vue favorable de la référence
     const i = k0;
     const dedans = await fiche.locator('.electre-marche.dedans .electre-marche-nom').allTextContents();
-    assert.deepEqual(dedans, params.classes.slice(g.pessimiste[i], g.optimiste[i] + 1).map((c) => c.court));
-    assert.ok((await fiche.locator('.electre-verdict').textContent()).includes('profil contrasté'));
+    assert.deepEqual(dedans, ['C₁', 'C₂', 'C₃', 'C₄'].slice(g.pessimiste[i], g.optimiste[i] + 1));
+    assert.ok((await fiche.locator('.electre-verdict').textContent()).includes('incomparable à b'));
     // 10 jauges (une par indicateur) et des points forts / faibles en mots simples
     assert.equal(await fiche.locator('.electre-ligne-jauge').count(), 10);
     for (const nom of ['Éducation', 'Revenu', 'Services', 'Logement']) assert.ok(texte.includes(nom), nom);
@@ -167,15 +168,16 @@ test('ELECTRE TRI : fiche d\'une commune (échelle avec fourchette, points forts
     // le calcul est replié ; une fois déplié : 3 profils + 10 indicateurs
     assert.ok(!(await fiche.locator('.electre-calcul table').first().isVisible()), 'calcul replié');
     await fiche.locator('.electre-calcul > summary').click();
-    assert.equal(await fiche.locator('.electre-calcul table').first().locator('tr').count(), 4, '3 profils + en-tête');
-    assert.equal(await fiche.locator('.electre-calcul table').nth(1).locator('tr').count(), 11, '10 indicateurs + en-tête');
+    assert.equal(await fiche.locator('.electre-relations tr').count(), 4, '3 profils + en-tête');
+    assert.ok(await fiche.locator('.electre-relations').isVisible(), 'relations visibles sans déplier');
+    assert.equal(await fiche.locator('.electre-calcul table').first().locator('tr').count(), 11, '10 indicateurs + en-tête');
     assert.equal(await fiche.locator('.electre-calcul table.electre-seuils').locator('tr').count(), 11, 'seuils q / p de chaque profil : 10 indicateurs + en-tête');
     assert.ok((await fiche.locator('.electre-calcul table.electre-seuils').textContent()).includes('Quartiers prioritaires'));
     // la commune sélectionnée est entourée en rouge
     assert.equal(await page.evaluate((n) => { let c; electreCouche.eachLayer((l) => { if (l._electreNom === n) c = l.options.color; }); return c; }, nom), '#d00000');
     // fiabilité : calculée en arrière-plan (400 tirages), affichée en mots
     await page.waitForFunction(() => electreEtat.stab && electreEtat.stab.length === 360, null, { timeout: 20000 });
-    assert.ok(/Fiabilité du classement : (très bonne|bonne|moyenne|fragile)/.test((await fiche.textContent()).replace(/\s+/g, ' ')));
+    assert.ok(/Robustesse : C[₁₂₃₄] dans \d+ % des tirages/.test((await fiche.textContent()).replace(/\s+/g, ' ')));
     assert.ok(await fiche.locator('.electre-calcul').evaluate((d) => d.open), 'le bloc déplié reste ouvert quand la fiche est redessinée');
     // cartes « profil contrasté » et « fiabilité » : couleurs cohérentes avec les calculs
     await page.selectOption('#electre-carte', 'incomparable');
@@ -201,8 +203,8 @@ test('ELECTRE TRI : une commune sans ambiguïté affiche « classe sûre » ; av
     assert.ok(k >= 0, 'il existe une commune sans ambiguïté en classe 2 ou plus');
     await page.evaluate((nom) => electreSelectionner(nom), communes[k]);
     const verdict = (await page.locator('#electre-fiche .electre-verdict').textContent()).trim();
-    assert.ok(verdict.startsWith('Classe sûre'), verdict);
-    assert.ok(verdict.includes(params.classes[g.pessimiste[k]].libelle), verdict);
+    assert.ok(verdict.startsWith('Affectations pessimiste et optimiste identiques'), verdict);
+    assert.ok(verdict.includes(['C₁', 'C₂', 'C₃', 'C₄'][g.pessimiste[k]]), verdict);
     assert.equal(await page.locator('#electre-fiche .electre-marche.dedans').count(), 1, 'une seule marche pleine');
     assert.deepEqual(nouvellesErreurs(), []);
   });
@@ -235,11 +237,10 @@ test('ELECTRE TRI : l\'onglet suit les indicateurs de l\'appli (modifier une com
   });
 });
 
-test('ELECTRE TRI : une seule explication détaillée (« Comment ça marche ? »), à jour des réglages, en plus de l’infobulle ; menu « Carte » sur la carte', { skip: sauter }, async () => {
+test('ELECTRE TRI : une seule explication détaillée (« Comment ça marche ? »), à jour des réglages ; menu « Carte » sur la carte', { skip: sauter }, async () => {
   await avecAppli(async ({ page, nouvellesErreurs }) => {
     await ouvrir(page);
     assert.equal(await page.locator('#electre-explication').count(), 0, 'plus d’encart ouvert au-dessus de la carte');
-    assert.equal(await page.locator('.electre-info-texte').count(), 1, 'l’infobulle « En bref » reste');
     // menu « Carte » posé sur la carte
     assert.equal(await page.locator('.electre-carte-col #electre-carte').count(), 1, 'menu « Carte » dans la colonne de la carte');
     assert.equal(await page.locator('.electre-entete #electre-carte').count(), 0, 'plus dans l’en-tête');
@@ -251,13 +252,14 @@ test('ELECTRE TRI : une seule explication détaillée (« Comment ça marche ? �
     assert.equal(await page.locator('#electre-bouton-comment').getAttribute('aria-expanded'), 'true');
     let texte = (await fenetre.innerText()).replace(/\s+/g, ' ');
     const cfg = params.configurations[DEFAUT];
-    for (const mot of ['P20 national', 'Médiane nationale', 'P80 national', 'seuil d’indifférence'.replace('’', "'"), 'seuil de préférence', 'λ = 0,65', 'Vue prudente', 'Vue favorable', 'profil contrasté',
-      'Fiabilité du classement', `${cfg.robustesse.tirages} tirages`, 'provisoire', 'Sources des indicateurs']) assert.ok(texte.includes(mot), mot);
+    const brut = texte.toLowerCase();
+    for (const mot of ['P20', 'médiane', 'P80', "seuil d'indifférence", 'seuil de préférence', 'λ = 0,65', 'pessimiste', 'optimiste', 'incomparabilité', 'crédibilité', 'concordance', 'surclasse', 'profils limites',
+      'robustesse', `${cfg.robustesse.tirages} tirages`, 'provisoire', 'sources des indicateurs']) assert.ok(brut.includes(mot.toLowerCase()), mot);
     // poids des dimensions = ceux de la configuration par défaut (Opp 44,6 %, etc.)
     const pd = {};
     params.criteres.forEach((c) => { pd[c.dimension] = (pd[c.dimension] || 0) + cfg.poids[c.cle]; });
     for (const [d, x] of Object.entries(pd)) assert.ok(texte.includes(`${(100 * x).toFixed(1).replace('.', ',')} %`), `poids ${d}`);
-    assert.equal(await fenetre.locator('table').first().locator('tr').count(), 11, 'un critère par ligne');
+    assert.equal(await fenetre.locator('table.electre-valeurs').locator('tr').count(), 11, 'un critère par ligne');
     // fermeture : bouton ×, Échap, clic ailleurs
     await page.click('#electre-comment-fermer');
     assert.ok(!(await fenetre.isVisible()), 'fermée par ×');
@@ -265,7 +267,6 @@ test('ELECTRE TRI : une seule explication détaillée (« Comment ça marche ? �
     await page.keyboard.press('Escape');
     assert.ok(!(await fenetre.isVisible()), 'fermée par Échap');
     // à jour des réglages : λ = 0,80 et veto
-    await page.click('.electre-reglages > summary');
     await page.$eval('#electre-lambda', (el) => { el.value = 0.8; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.check('#electre-veto');
     await page.click('#electre-bouton-comment');
@@ -304,22 +305,21 @@ test('ELECTRE TRI : repères corses 20-50-80 (analyse de sensibilité) : libell�
   await avecAppli(async ({ page, nouvellesErreurs }) => {
     await ouvrir(page);
     assert.equal(await page.locator('#electre-config').inputValue(), DEFAUT);
-    await page.click('.electre-reglages > summary');
     await page.selectOption('#electre-config', 'corse_p20_50_80_betti_corse');
     assert.equal((await page.locator('#electre-lambda-val').textContent()).trim(), '0,70');
     comparer(await classesPage(page), reference.grille['config=corse_p20_50_80_betti_corse;lambda=0.70;veto=aucun;opp2=normal'], 'repères corses, λ = 0,70');
     const resume = (await page.locator('#electre-resume').innerText()).replace(/\s+/g, ' ');
-    assert.ok(resume.includes('comparées entre elles') && resume.includes('niveau médian corse'), resume);
-    assert.equal(await page.locator('#electre-resume .electre-barre-ligne').count(), 1, 'une seule barre (Corse) : pas de comparaison à la France');
+    assert.ok(resume.includes('Pessimiste') && resume.includes('Optimiste'), resume);
+    assert.equal(await page.locator('#electre-resume .electre-barre-ligne').count(), 2, 'pessimiste et optimiste : pas de comparaison à la France');
     const legende = await page.locator('#electre-legende').innerText();
-    assert.ok(legende.includes('Parmi les moins bien placées de Corse') && legende.includes('Parmi les mieux placées de Corse'), legende);
+    assert.ok(legende.includes('C₁ : sous b₁') && legende.includes('C₄ : au-dessus de b₃'), legende);
     await page.evaluate(() => electreSelectionner('Ajaccio'));
     const fiche = (await page.locator('#electre-fiche').innerText()).replace(/\s+/g, ' ');
-    assert.ok(fiche.includes('face à la Corse'), fiche.slice(0, 300));
+    assert.ok(fiche.includes('b₁ (P20)'), fiche.slice(0, 300));
     await page.mouse.click(5, 5);
     await page.click('#electre-bouton-comment');
     const texte = (await page.locator('#electre-comment').innerText()).replace(/\s+/g, ' ');
-    for (const mot of ['repères corses', '360 communes corses', 'écart interquartile (corse)']) assert.ok(texte.toLowerCase().includes(mot), mot);       // en-têtes de tableau en majuscules (feuille de style)
+    for (const mot of ['repères corses', '360 communes corses', 'écart interquartile']) assert.ok(texte.toLowerCase().includes(mot), mot);       // en-têtes de tableau en majuscules (feuille de style)
     assert.deepEqual(nouvellesErreurs(), []);
   });
 });
@@ -332,23 +332,96 @@ test('ELECTRE TRI : l’onglet s’ouvre « par rapport à la Corse » (percenti
     assert.equal((await page.locator('#electre-lambda-val').textContent()).trim(), lam2(LAM_CORSE));
     comparer(await classesPage(page), reference.grille[cle(LAM_CORSE, false, false, CORSE)], 'référentiel corse par défaut');
     const resume = (await page.locator('#electre-resume').innerText()).replace(/\s+/g, ' ');
-    assert.ok(resume.includes('niveau médian corse'), resume);
-    assert.equal(await page.locator('#electre-resume .electre-barre-ligne').count(), 1, 'pas de barre France');
+    assert.ok(resume.includes('communes sont en C₃ ou C₄'), resume);
+    assert.equal(await page.locator('#electre-resume .electre-barre-ligne').count(), 2, 'pas de barre France');
     const legende = await page.locator('#electre-legende').innerText();
-    assert.ok(legende.includes('Parmi les moins bien placées de Corse') && legende.includes('Parmi les mieux placées de Corse'), legende);
+    assert.ok(legende.includes('C₁ : sous b₁') && legende.includes('C₄ : au-dessus de b₃'), legende);
     assert.equal(await page.locator('#electre-sensibilite').isVisible(), false, 'référentiel : pas de mention « analyse de sensibilité »');
     // passage à la France et retour
     await page.check('input[name="electre-referentiel"][value="france"]');
     assert.equal(await page.locator('#electre-config').inputValue(), DEFAUT);
     comparer(await classesPage(page), reference.grille[cle(LAM, false, false, DEFAUT)], 'référentiel France');
-    assert.equal(await page.locator('#electre-resume .electre-barre-ligne').count(), 2, 'barres Corse et France');
+    assert.equal(await page.locator('#electre-resume .electre-barre-ligne').count(), 3, 'barres Corse et France');
     await page.check('input[name="electre-referentiel"][value="corse"]');
     comparer(await classesPage(page), reference.grille[cle(LAM_CORSE, false, false, CORSE)], 'retour à la Corse');
     // une configuration de sensibilité coche le bouton de son type de repères et le dit
-    await page.click('.electre-reglages > summary');
     await page.selectOption('#electre-config', 'p20_50_80_usage');
     assert.equal(await page.isChecked('input[name="electre-referentiel"][value="france"]'), true);
     assert.ok(await page.locator('#electre-sensibilite').isVisible(), 'mention « analyse de sensibilité » affichée');
+    assert.deepEqual(nouvellesErreurs(), []);
+  });
+});
+
+test('ELECTRE TRI, panneau de gauche : q, p, poids et profils modifiables ; contrôles de saisie ; réinitialisation', { skip: sauter }, async () => {
+  await avecAppli(async ({ page, nouvellesErreurs }) => {
+    await ouvrir(page, 'corse');
+    const g = reference.grille[cle(LAM_CORSE, false, false, CORSE)];
+    const etat = () => page.locator('#electre-param-etat').innerText();
+    const regler = (sel, v) => page.$eval(sel, (el, x) => { el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+    const saisir = async (sel, v) => { await page.fill(sel, v); await page.press(sel, 'Tab'); };
+    assert.equal(await etat(), 'Paramètres d\'origine');
+    // seuils : q pousse p
+    await regler('#electre-q', 0.5);
+    assert.equal(await page.inputValue('#electre-p'), '0.5');
+    assert.equal(await etat(), 'Paramètres modifiés');
+    assert.notDeepEqual((await classesPage(page)).pess, g.pessimiste);
+    assert.ok((await page.locator('#electre-sensibilite').innerText()).includes('paramètres modifiés'));
+    await page.click('#electre-reinitialiser');
+    comparer(await classesPage(page), g, 'réinitialisation');
+    assert.equal(await etat(), 'Paramètres d\'origine');
+    // poids : tout sur Vec1 → l'affectation ne dépend plus que du revenu
+    for (const d of ['Opp', 'Cho']) await regler(`#electre-poids-${d}`, 0);
+    await page.click('.electre-param-plus > summary');
+    for (const k of ['Vec2', 'Vec3', 'Vec4']) await saisir(`[data-critere="${k}"]`, '0');
+    assert.equal((await page.locator('[data-part-critere="Vec1"]').innerText()).replace(/\s/g, ' '), '100,0 %');
+    assert.ok(await page.evaluate(() => {
+      const j = electreParams.criteres.findIndex((c) => c.cle === 'Vec1'), c = electreCfg(), v = c.profils.Vec1, q = c.seuils.q_frac * c.iqr.Vec1, p = c.seuils.p_frac * c.iqr.Vec1;
+      const ret = p - electreEtat.lambda * (p - q);       // c(a, b) = λ pour ce retard
+      return electreEtat.noms.every((n, i) => electreEtat.pess[i] === v.filter((b) => electreValeurs(n)[j] >= b - ret).length);
+    }), 'un seul critère : catégorie donnée par le revenu');
+    await saisir('[data-critere="Vec1"]', '0');       // tous nuls : refusé
+    assert.ok(await page.locator('#electre-param-erreur').isVisible());
+    assert.equal((await page.locator('[data-part-critere="Vec1"]').innerText()).replace(/\s/g, ' '), '100,0 %');
+    await page.click('#electre-reinitialiser');
+    assert.ok(!(await page.locator('#electre-param-erreur').isVisible()));
+    // profils : b₁ ≤ b₂ ≤ b₃
+    const b1 = '[data-profil="Vec1"][data-h="0"]', avant = await page.inputValue(b1);
+    await saisir(b1, '99000');
+    assert.ok((await page.locator('#electre-param-erreur').innerText()).includes('b₁ ≤ b₂ ≤ b₃'));
+    assert.equal(await page.inputValue(b1), avant, 'valeur refusée remise');
+    comparer(await classesPage(page), g, 'valeur refusée : rien ne change');
+    await saisir(b1, '24500');
+    assert.equal(await page.evaluate(() => electreCfg().profils.Vec1[0]), 24500);
+    assert.equal(await page.evaluate(() => electreParams.configurations[electreEtat.configuration].profils.Vec1[0] === 24500), false, 'configuration d’origine intacte');
+    // changer de point de départ remet ses valeurs
+    await page.check('input[name="electre-referentiel"][value="france"]');
+    comparer(await classesPage(page), reference.grille[cle(LAM, false, false)], 'France');
+    assert.equal(await etat(), 'Paramètres d\'origine');
+    // France modifiée : plus de barre de référence
+    await regler('#electre-p', 0.6);
+    assert.equal(await page.locator('#electre-resume .electre-barre-ligne').count(), 2);
+    assert.deepEqual(nouvellesErreurs(), []);
+  });
+});
+
+test('ELECTRE TRI, volet « Valeurs d’une commune » : commune partagée avec la carte, curseurs qui changent l’affectation ; panneau normal ailleurs', { skip: sauter }, async () => {
+  await avecAppli(async ({ page, nouvellesErreurs }) => {
+    await ouvrir(page, 'corse');
+    await page.click('[data-electre-volet="commune"]');
+    assert.ok(!(await page.locator('#electre-parametres').isVisible()));
+    await page.selectOption('#communeSelect', 'Ajaccio');
+    await page.click('#validerCommune');
+    assert.ok((await page.locator('#electre-fiche h4').innerText()).includes('Ajaccio'));
+    await page.evaluate(() => electreSelectionner('Corte'));
+    assert.equal(await page.inputValue('#communeSelect'), 'Corte');
+    const avant = await page.evaluate(() => electreDetail(electreValeurs('Corte'), electreParams, electreOptions(), electreEtat.lambda).a[6]);
+    await page.$eval('#Indicateur_Vec1', (el) => { el.value = 0; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#resultCommune button', { hasText: 'Recalculer' }).click();
+    const apres = await page.evaluate(() => electreValeurs('Corte')[6]);
+    assert.ok(apres < avant, `${avant} → ${apres}`);
+    await page.click('.tab-button[data-tab="oppchovectab"]');
+    assert.ok(await page.locator('#communeSelect').isVisible());
+    assert.ok(!(await page.locator('.electre-volets').isVisible()));
     assert.deepEqual(nouvellesErreurs(), []);
   });
 });

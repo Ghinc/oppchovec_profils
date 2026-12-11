@@ -286,3 +286,22 @@ test('référentiel corse (défaut, percentiles 30-50-70) et sa variante 20-50-8
   assert.equal(params.configurations[CORSE].lambda_provisoire, false, 'P30-50-70 : la règle v4 est tenue');
   assert.equal(params.configurations[CORSE20].lambda_provisoire, true);
 });
+
+test('réglages manuels : sans réglage, la configuration du fichier ; avec, poids ramenés à 1, seuils et profils remplacés, fichier intact ; condition de séparation', () => {
+  const base = params.configurations[CORSE], copie = JSON.stringify(params);
+  assert.equal(E.electreConfig(params, { configuration: CORSE, poids: null, profils: null, seuils: null }), base);
+  const poids = Object.fromEntries(INDICATEURS.map((k, j) => [k, j + 1]));
+  const prm = E.electrePreparer(params, { configuration: CORSE, poids, seuils: { q_frac: 0, p_frac: 0.5 }, profils: { ...base.profils, Vec1: [1, 2, 3] } });
+  assert.ok(Math.abs(prm.w.reduce((a, b) => a + b, 0) - 1) < 1e-12 && Math.abs(prm.w[9] - 10 / 55) < 1e-12);
+  assert.deepEqual(prm.profils.map((b) => b[6]), [1, 2, 3]);
+  assert.ok(prm.q[0].every((x) => x === 0) && Math.abs(prm.p[0][6] - 0.5 * base.iqr.Vec1) < 1e-9);
+  assert.equal(JSON.stringify(params), copie);
+  // séparation : mêmes couples que ceux calculés par Python pour la configuration
+  const cles = (l) => l.sort();
+  assert.deepEqual(cles(E.electreSeparation(E.electrePreparer(params, { configuration: CORSE }), params.criteres).map((v) => `${v.cle}${v.h + 1}`)), cles(base.violations_separation.map((v) => `${v.cle}${v.profil}`)));
+});
+
+test('relations de surclassement : préférence, indifférence, incomparabilité', () => {
+  const r = (x, y) => E.electreRelation({ sigma: x }, { sigma: y }, 0.7).signe;
+  assert.deepEqual([r(0.8, 0.2), r(0.2, 0.8), r(0.7, 0.9), r(0.6, 0.6)], ['≻', '≺', 'I', 'R']);
+});

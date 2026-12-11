@@ -6,7 +6,7 @@
   <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dom-to-image/2.6.0/dom-to-image.min.js"></script>
-  <link rel="stylesheet" href="stage_ambroise/Code/WEB/dashboard.css?v=20261211k">
+  <link rel="stylesheet" href="stage_ambroise/Code/WEB/dashboard.css?v=20261211n">
 </head>
 <body>
   <div id="app">
@@ -20,6 +20,48 @@
             <input type="file" id="file_geojson" multiple accept=".geojson" /><br>
             <button id="validateBtn">Valider les fichiers</button>
         </div>
+      <!-- Onglet ELECTRE TRI (profil chercheur) : réglage des paramètres, ou valeurs d'une commune (sections habituelles ci-dessous) -->
+      <div class="electre-volets" role="tablist" aria-label="Ce qu'on fait varier">
+        <button type="button" role="tab" class="electre-volet" data-electre-volet="parametres" aria-selected="true">Paramètres ELECTRE</button>
+        <button type="button" role="tab" class="electre-volet" data-electre-volet="commune" aria-selected="false">Valeurs d'une commune</button>
+      </div>
+      <p class="electre-aide-commune">Changez les curseurs d'une commune puis cliquez sur « Recalculer Indice » : son affectation ELECTRE TRI suit.</p>
+      <div id="electre-parametres" class="electre-parametres">
+        <div class="electre-param-tete"><span id="electre-param-etat">Paramètres d'origine</span><button type="button" id="electre-reinitialiser" class="electre-bouton" disabled>Réinitialiser</button></div>
+        <div id="electre-param-erreur" class="electre-param-erreur" role="alert" hidden></div>
+        <fieldset>
+          <legend>Point de départ</legend>
+          <div class="electre-referentiel" role="radiogroup" aria-label="Référentiel des profils">
+            <label><input type="radio" name="electre-referentiel" value="corse" checked> par rapport à la Corse</label>
+            <label><input type="radio" name="electre-referentiel" value="france"> par rapport à la France</label>
+          </div>
+          <label class="electre-param-config" for="electre-config">Configuration <span>(en changer remet ses valeurs)</span></label>
+          <select id="electre-config"></select>
+        </fieldset>
+        <fieldset>
+          <legend>Niveau de coupe</legend>
+          <div class="electre-param-ligne"><label for="electre-lambda">λ</label><input type="range" id="electre-lambda" min="0.50" max="1" step="0.01" value="0.70"><output id="electre-lambda-val">0,70</output></div>
+          <p class="electre-param-aide">Crédibilité minimale pour qu'une commune surclasse un profil.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Seuils</legend>
+          <div class="electre-param-ligne"><label for="electre-q">q, indifférence</label><input type="range" id="electre-q" data-seuil="q_frac" min="0" max="1" step="0.05"><output id="electre-q-val"></output></div>
+          <div class="electre-param-ligne"><label for="electre-p">p, préférence</label><input type="range" id="electre-p" data-seuil="p_frac" min="0.05" max="2" step="0.05"><output id="electre-p-val"></output></div>
+          <label class="electre-option"><input type="checkbox" id="electre-veto"> Activer le veto</label>
+          <div class="electre-param-ligne"><label for="electre-v">v, veto</label><input type="range" id="electre-v" data-seuil="v_frac" min="0.5" max="6" step="0.25"><output id="electre-v-val"></output></div>
+          <p class="electre-param-aide">En part de l'écart interquartile de chaque critère. Toujours q ≤ p ≤ v.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Poids</legend>
+          <div id="electre-poids"></div>
+          <p class="electre-param-aide">À droite : part réelle, une fois le total ramené à 100 %.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Profils limites</legend>
+          <div id="electre-profils"></div>
+          <p class="electre-param-aide" id="electre-separation"></p>
+        </fieldset>
+      </div>
       <!-- 1. Sélection de la commune -->
       <div class="section">
         <h2 data-translate="commune-title">2. Municipality selection</h2>
@@ -175,49 +217,20 @@
         <div class="tab-content" id="electretab">
           <div class="electre-entete">
             <strong class="electre-titre">ELECTRE TRI · <span id="electre-question">Où se situent les communes par rapport aux autres communes corses ?</span></strong>
-            <span class="electre-info" tabindex="0" role="button" aria-label="En bref">?
-              <span class="electre-info-texte" role="tooltip">
-                <strong>En bref</strong>
-                <ul>
-                  <li>Chaque commune est comparée, indicateur par indicateur, à des repères : ceux des communes corses (par défaut) ou ceux des communes de France (bouton « par rapport à la France »).</li>
-                  <li>Elle reçoit l'une de quatre classes, des moins bien placées aux mieux placées.</li>
-                  <li><strong>Vue prudente</strong> : la classe qu'on peut affirmer. <strong>Vue favorable</strong> : la meilleure classe plausible. Si elles diffèrent, la commune a un profil contrasté.</li>
-                  <li>Un point faible n'est pas entièrement compensé par un point fort.</li>
-                </ul>
-                <div>Le détail du calcul, avec les repères et les poids en vigueur : bouton « Comment ça marche ? ».</div>
-              </span>
-            </span>
             <span class="electre-comment-zone">
-              <button type="button" id="electre-bouton-comment" class="electre-bouton" aria-expanded="false" aria-controls="electre-comment">Comment ça marche ?</button>
+              <button type="button" id="electre-bouton-comment" class="electre-bouton" aria-expanded="false" aria-controls="electre-comment">💡 Comment ça marche ?</button>
               <div id="electre-comment" class="electre-comment" role="dialog" aria-label="Comment ça marche ?" hidden></div>
             </span>
-            <div class="electre-referentiel" role="radiogroup" aria-label="Référentiel des repères">
-              <span class="electre-referentiel-titre">Comparer</span>
-              <label><input type="radio" name="electre-referentiel" value="corse" checked> par rapport à la Corse</label>
-              <label><input type="radio" name="electre-referentiel" value="france"> par rapport à la France</label>
-              <span id="electre-sensibilite" class="electre-sensibilite" hidden></span>
-            </div>
-            <details class="electre-reglages">
-              <summary>Réglages</summary>
-              <div class="electre-reglages-corps">
-                <label class="electre-choix" title="Niveau de coupe : part (pondérée) d'indicateurs qu'une commune doit passer pour dépasser un seuil. Plus il est élevé, plus les communes sont rangées bas (vue prudente) ou deviennent incomparables ; la valeur par défaut est calée sur les communes du référentiel (corses ou françaises, voir « Comment ça marche ? »).">Exigence (λ)
-                  <input type="range" id="electre-lambda" min="0.50" max="0.85" step="0.01" value="0.70"> <output id="electre-lambda-val">0,70</output>
-                </label>
-                <label class="electre-choix" title="Les deux premières sont les référentiels « par rapport à la Corse » (par défaut) et « par rapport à la France » ; les autres sont des analyses de sensibilité (autres repères, autres poids, autres définitions d'Opp3).">Configuration
-                  <select id="electre-config"></select>
-                </label>
-                <label class="electre-option" title="Un indicateur à plus de 3 écarts interquartiles sous le seuil bloque le passage, quel que soit le reste"><input type="checkbox" id="electre-veto"> Veto : un point très faible bloque</label>
-              </div>
-            </details>
+            <span id="electre-sensibilite" class="electre-sensibilite" hidden></span>
           </div>
           <div class="electre-layout">
             <div class="electre-carte-col">
               <label class="electre-carte-choix">Carte :
                 <select id="electre-carte">
-                  <option value="pessimiste">Situation, vue prudente</option>
-                  <option value="optimiste">Situation, vue favorable</option>
-                  <option value="incomparable">Profil contrasté ?</option>
-                  <option value="stabilite">Fiabilité du classement</option>
+                  <option value="pessimiste">Affectation pessimiste</option>
+                  <option value="optimiste">Affectation optimiste</option>
+                  <option value="incomparable">Écart pessimiste / optimiste</option>
+                  <option value="stabilite">Robustesse</option>
                 </select>
               </label>
               <div id="map-electre" class="map"></div>
@@ -281,12 +294,12 @@
   <script src="stage_ambroise/Code/WEB/lisa_data_betti_1pct.js?v=20261020b"></script>
   <script src="stage_ambroise/Code/WEB/cah_data.js?v=20261020b"></script>
   <script src="stage_ambroise/Code/WEB/evolution.js?v=20261211a"></script>
-  <script src="stage_ambroise/Code/WEB/epci.js?v=20261211k"></script>
-  <script src="stage_ambroise/Code/WEB/electre_tri.js?v=20261211k"></script>
-  <script src="stage_ambroise/Code/WEB/site.js?v=20261211k"></script>
+  <script src="stage_ambroise/Code/WEB/epci.js?v=20261211n"></script>
+  <script src="stage_ambroise/Code/WEB/electre_tri.js?v=20261211n"></script>
+  <script src="stage_ambroise/Code/WEB/site.js?v=20261211n"></script>
   <script src="stage_ambroise/Code/WEB/dominance.js?v=20261211a"></script>
   <script src="stage_ambroise/Code/WEB/rang_fourchette.js?v=20261211a"></script>
   <script src="stage_ambroise/Code/WEB/comparer.js?v=20261211a"></script>
-  <script src="stage_ambroise/Code/WEB/script.js?v=20261211k"></script>
+  <script src="stage_ambroise/Code/WEB/script.js?v=20261211n"></script>
 </body>
 </html>
