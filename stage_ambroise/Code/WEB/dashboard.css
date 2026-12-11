@@ -3115,11 +3115,6 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
 /* Comparaisons (communes, EPCI) : la meilleure valeur de chaque ligne en vrai gras (« #resultCommune strong » la rendait plus pâle que l'autre) */
 #resultCommune #comparaisonCommune td strong,
 #resultCommune .epci-table-comparaison td strong { font-weight: 700; font-size: 14px; color: #0f1c2b; }
-#resultCommune #comparaisonCommune td:not(:first-child):not([colspan]):has(strong),
-#resultCommune .epci-table-comparaison td:not(:first-child):has(strong) { background-color: #bcd9f7; }       /* fond bleu : la meilleure valeur */
 #resultCommune #comparaisonCommune tbody td:not(:first-child), #resultCommune .epci-table-comparaison td:not(:first-child) { color: #56616d; }       /* la moins bonne valeur s'efface */
 #resultCommune #comparaisonCommune tbody tr > td:not(:first-child):not([colspan]) { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 #resultCommune #comparaisonCommune td .valeur-reelle { white-space: normal; }
-
-/* TEMPORAIRE (2026-12-11) : fond rose pâle pour vérifier qu'on regarde bien la dernière version ; à retirer */
-html, body, aside, main, .section, .tabs-container, .tab-buttons, .tab-content, .map, .leaflet-container, #resultCommune, #resultCommune .indicateur-row, .resume-commune, .evolution-entete, #evolutiontab, #evolutiontab > * { background-color: #ffe9f0 !important; }
