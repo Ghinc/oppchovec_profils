@@ -353,12 +353,12 @@ function epciEcartTexte(x, y, dec) {
     return (r > 0 ? '+' : '') + epciFmt(r === 0 ? 0 : d, dec);
 }
 
-// Note sur 10 d'un indicateur (valeur réelle en petit dessous) et écart « premier moins second », en points sur 10
+// Note sur 100 d'un indicateur (valeur réelle en petit dessous) et écart « premier moins second », en points sur 100
 function epciValeurTexte(ind, v) {
     return typeof celluleNote === 'function' ? celluleNote(ind, v) : epciFmt(v, 2);
 }
 function epciEcartIndicateur(ind, x, y) {
-    return typeof pctDepuisValeur === 'function' ? epciEcartTexte(pctDepuisValeur(ind, x) / 10, pctDepuisValeur(ind, y) / 10, 2) : epciEcartTexte(x, y, 2);
+    return typeof pctDepuisValeur === 'function' ? epciEcartTexte(pctDepuisValeur(ind, x), pctDepuisValeur(ind, y), 1) : epciEcartTexte(x, y, 2);
 }
 
 // Tableau de comparaison de deux EPCI. ra, rb : résultats de epciResultats[méthode][siren] (valeurs courantes, simulation comprise) ; libelleMethode : méthode d'agrégation
@@ -376,7 +376,7 @@ function epciComparaisonHtml(a, b, ra, rb, libelleMethode, simules = []) {
         `<table class="epci-table epci-table-comparaison"><tr><th>Indicateur</th><th>${epciEch(a.nom)}</th><th>${epciEch(b.nom)}</th><th title="Premier EPCI moins second">Écart</th></tr>` +
         `<tr><td>Communes</td><td>${a.nb_communes}</td><td>${b.nb_communes}</td><td class="epci-ecart">${epciEcartTexte(a.nb_communes, b.nb_communes, 0)}</td></tr>` +
         `<tr><td>Habitants${epciDonnees && epciDonnees.millesimes ? ' (' + epciDonnees.millesimes.Cho2 + ')' : ''}</td><td>${epciFmt(a.population_2023, 0)}</td><td>${epciFmt(b.population_2023, 0)}</td><td class="epci-ecart">${epciEcartTexte(a.population_2023, b.population_2023, 0)}</td></tr>` +
-        `<tr><th colspan="4">Scores (0-10)</th></tr>${scores}<tr><th colspan="4">Indicateurs (0-10, valeur réelle en petit)</th></tr>${indicateurs}</table>` +
+        `<tr><th colspan="4">Scores (0-10)</th></tr>${scores}<tr><th colspan="4">Indicateurs (0-100, valeur réelle en petit)</th></tr>${indicateurs}</table>` +
         `<div class="epci-petit">Agrégation : ${libelleMethode}. Écart = premier EPCI moins second. En gras : le mieux placé des deux. Mêmes bornes, mêmes p<sub>k</sub> et même échelle 0-10 que les communes.</div></div>`;
 }
 
@@ -456,7 +456,7 @@ function epciDetailCalculHtml(e) {
     const indice = typeof htmlDetailIndiceDepuis === 'function'
         ? htmlDetailIndiceDepuis(agg, "Valeurs de l'EPCI (agrégées à partir de celles de ses communes, ou modifiées à la main) ; mêmes bornes et mêmes poids que pour les communes.") : '';
     return `<h4 style="margin-top:14px;">Indicateurs de l'EPCI :</h4>
-      <p class="sliders-legende">Chaque jauge situe l'EPCI entre la commune corse la moins favorable (▼, 0) et la plus favorable (▲, 10) · ▾ = valeur calculée</p>
+      <p class="sliders-legende">Chaque jauge situe l'EPCI entre la commune corse la moins favorable (▼, 0) et la plus favorable (▲, 100) · ▾ = valeur calculée</p>
       <ul>${lignesIndicateurs}</ul>
       <div style="display: flex; justify-content: space-between; margin: 10px 0;">
         <button onclick="epciRecalculer('${e.siren}')">🔁 Recalculer Indice</button>

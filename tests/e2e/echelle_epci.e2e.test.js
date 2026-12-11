@@ -199,7 +199,7 @@ test('Échelle EPCI : curseurs sur les valeurs agrégées d\'un EPCI (simulation
       const avant = await photo();
       // Opp1 poussé au maximum corse : le score de l'EPCI monte, les autres ne bougent pas
       await page.$eval('#Indicateur_Opp1', (el) => { el.value = '100'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-      assert.match((await page.locator('#Indicateur_Opp1_val').innerText()).replace(/\s+/g, ' '), /^10,0 \/ 10/);
+      assert.match((await page.locator('#Indicateur_Opp1_val').innerText()).replace(/\s+/g, ' '), /^100 \/ 100/);
       await page.locator('#resultCommune button', { hasText: 'Recalculer' }).click();
       const apres = await photo();
       assert.ok(apres[e.nom] > avant[e.nom], `${e.nom} doit monter (${prorata ? 'pro rata' : 'simple'})`);

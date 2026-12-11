@@ -3106,7 +3106,7 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
 .indicateur-row-header > .indicateur-sens { margin-left: 0.15rem; text-align: left; min-width: 0; }
 .indicateur-row-header > .indicateur-code { margin-right: auto; }
 
-/* Indicateurs : note sur 10 en avant (1re ligne), valeur réelle en petit dessous */
+/* Indicateurs : note sur 100 en avant (1re ligne), valeur réelle en petit dessous */
 #resultCommune .indicateur-row .indicateur-valeur, .sc-valeur { display: block; white-space: pre-line; font-size: 12px; font-weight: 400; line-height: 1.35; }
 #resultCommune .indicateur-row .indicateur-valeur::first-line { font-size: 17px; font-weight: 700; }
 .sc-row .sc-header .sc-valeur { text-align: right; flex: 0 0 auto; font-size: 12px; font-weight: 400; color: #5a6c7d; }

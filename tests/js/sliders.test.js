@@ -73,8 +73,8 @@ test('formats d\'affichage : valeur brute avec son unité', async () => {
   assert.equal(f('Cho1', 0.79587), '22,8 % des habitants en quartier prioritaire');
   assert.equal(f('Cho1', 1), '0,0 % des habitants en quartier prioritaire');
   assert.equal(f('Opp3', 0.9560499), '0,956');
-  assert.match(normaliser(app.ev("libelleSlider('Indicateur_Vec1', 20530)")), /^1,8 \/ 10\nvaleur réelle : 20 530 €$/);
-  assert.match(normaliser(app.ev("libelleEchelle('Indicateur_Vec1')").replace(/<[^>]+>/g, '')), /^▼ 0 · moins favorableplus favorable · 10 ▲$/);
+  assert.match(normaliser(app.ev("libelleSlider('Indicateur_Vec1', 20530)")), /^18 \/ 100\nvaleur réelle : 20 530 €$/);
+  assert.match(normaliser(app.ev("libelleEchelle('Indicateur_Vec1')").replace(/<[^>]+>/g, '')), /^▼ 0 · moins favorableplus favorable · 100 ▲$/);
 });
 
 test('META_INDICATEURS couvre exactement les 10 indicateurs', async () => {
@@ -101,17 +101,17 @@ test('valeurBruteDepuisSlider : tant que le curseur n\'a pas bougé, la valeur e
   assert.equal(app.ev("valeurBruteDepuisSlider('Indicateur_Vec1', __i)"), app.ev("bornesRef.min['Indicateur_Vec1']") + 0.5 * (app.ev("bornesRef.max['Indicateur_Vec1']") - app.ev("bornesRef.min['Indicateur_Vec1']")));
 });
 
-test('note sur 10 (affichage) : min corse = 0, max = 10, deux décimales sous 1, hors échelle non écrêté ; chômeurs : moins = mieux', async () => {
+test('note sur 100 (affichage) : min corse = 0, max = 100, une décimale sous 10, hors échelle non écrêté ; chômeurs : moins = mieux', async () => {
   const app = await chargerApp();
   const n = (p, d) => app.ev(`formaterNote(${p}, ${d})`);
-  assert.equal(n(0), '0,0 / 10');
-  assert.equal(n(100), '10,0 / 10');
-  assert.equal(n(62.4), '6,2 / 10');
-  assert.equal(n(2.9), '0,29 / 10');
-  assert.equal(n(120), '12,0 / 10');
-  assert.equal(n(62.4, 2), '6,24 / 10');
+  assert.equal(n(0), '0 / 100');
+  assert.equal(n(100), '100 / 100');
+  assert.equal(n(62.4), '62 / 100');
+  assert.equal(n(2.9), '2,9 / 100');
+  assert.equal(n(120), '120 / 100');
+  assert.equal(n(62.4, 1), '62,4 / 100');
   assert.equal(n('null'), '–');
   const chomage = (borne) => app.ev(`libelleSousComposante('Indicateur_Vec3', 'chomeur', bornesSousComp.Indicateur_Vec3.chomeur.${borne})`);
-  assert.match(chomage('min'), /^10,0 \/ 10\n/);
-  assert.match(chomage('max'), /^0,0 \/ 10\n/);
+  assert.match(chomage('min'), /^100 \/ 100\n/);
+  assert.match(chomage('max'), /^0 \/ 100\n/);
 });

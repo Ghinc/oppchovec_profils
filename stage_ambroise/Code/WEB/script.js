@@ -2262,7 +2262,7 @@ const META_INDICATEURS = {
 // Indicateurs décomposés : un slider par sous-composante, l'indicateur est recalculé par sa formule d'origine
 // (mêmes formules que Code/Python/exporter_sous_composantes.py, qui vérifie qu'elles redonnent le JSON).
 // binaire = valeur brute quand la case est cochée ; inverse = une valeur plus basse est plus favorable ;
-// neutre = ni plutôt favorable ni plutôt défavorable : valeur réelle seule, pas de note sur 10 ;
+// neutre = ni plutôt favorable ni plutôt défavorable : valeur réelle seule, pas de note sur 100 ;
 // facteur = multiplicateur d'affichage (fractions 0-1 affichées en %).
 const SOUS_COMPOSANTES = {
   Indicateur_Opp3: {
@@ -2345,13 +2345,13 @@ function formaterBrut(indicateur, valeur) {
   return formaterValeur(META_INDICATEURS[indicateur], valeur);
 }
 
-// Note sur 10, pour l'AFFICHAGE seulement (aucun calcul ne l'utilise) : 0 = commune corse la moins favorable, 10 = la plus favorable.
-// Une décimale ; deux sous 1, sinon les indicateurs très étalés (Vec4 : médiane à 0,3) afficheraient presque tous « 0,0 ».
+// Note sur 100, pour l'AFFICHAGE seulement (aucun calcul ne l'utilise) : 0 = commune corse la moins favorable, 100 = la plus favorable.
+// Sans décimale ; une sous 10, pour départager les communes sur les indicateurs très étalés (Vec4 : médiane à 2,9).
 function formaterNote(pct, decimales) {
   if (typeof pct !== 'number' || !isFinite(pct)) return '–';
-  const note = Math.abs(pct) < 1e-9 ? 0 : pct / 10;
-  const d = decimales ?? (note !== 0 && Math.abs(note) < 1 ? 2 : 1);
-  return `${note.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })} / 10`;
+  const note = Math.abs(pct) < 1e-9 ? 0 : pct;
+  const d = decimales ?? (note !== 0 && Math.abs(note) < 10 ? 1 : 0);
+  return `${note.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })} / 100`;
 }
 
 // Deux lignes : la note (mise en avant par le CSS), puis la valeur réelle dans son unité
@@ -2359,9 +2359,9 @@ function libelleNote(pct, valeurReelle, hors = '') {
   return `${formaterNote(pct)}${hors}\nvaleur réelle : ${valeurReelle}`;
 }
 
-// Cellule des tableaux de comparaison : note (2 décimales), valeur réelle en petit dessous
+// Cellule des tableaux de comparaison : note (1 décimale), valeur réelle en petit dessous
 function celluleNote(indicateur, valeur) {
-  return `${formaterNote(pctDepuisValeur(indicateur, valeur), 2)}<small class="valeur-reelle">${formaterBrut(indicateur, valeur)}</small>`;
+  return `${formaterNote(pctDepuisValeur(indicateur, valeur), 1)}<small class="valeur-reelle">${formaterBrut(indicateur, valeur)}</small>`;
 }
 
 function libelleSlider(indicateur, valeur) {
@@ -2374,7 +2374,7 @@ function htmlBoutsEchelle(valeurGauche, valeurDroite) {
   return `<span class="echelle-bout echelle-bas" title="Commune corse la moins favorable sur ce critère : ${valeurGauche}">`
        + `<span class="echelle-icone" aria-hidden="true">▼</span> 0 · moins favorable</span>`
        + `<span class="echelle-bout echelle-haut" title="Commune corse la plus favorable sur ce critère : ${valeurDroite}">`
-       + `plus favorable · 10 <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
+       + `plus favorable · 100 <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
 }
 
 function libelleEchelle(indicateur) {
@@ -2427,7 +2427,7 @@ async function chargerSousComposantes() {
 function libelleSousComposante(indicateur, comp, valeur) {
   const def = SOUS_COMPOSANTES[indicateur].composantes[comp];
   const brut = pctEntre(bornesSousComp[indicateur][comp], valeur);
-  const pct = def.inverse ? 100 - brut : brut;      // « plus bas = mieux » : 10 / 10 = le mieux placé, comme l'indicateur au-dessus
+  const pct = def.inverse ? 100 - brut : brut;      // « plus bas = mieux » : 100 / 100 = le mieux placé, comme l'indicateur au-dessus
   return def.neutre ? formaterValeur(def, valeur) : libelleNote(pct, formaterValeur(def, valeur));
 }
 
@@ -2858,7 +2858,7 @@ function afficherCommune(communeNom) {
     ${htmlPopulationCommune(communeNom)}
     ${htmlResumeCommune(commune, communeNom)}
     <h4>Indicateurs :</h4>
-    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼, 0) et la plus favorable (▲, 10)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
+    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼, 0) et la plus favorable (▲, 100)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
     <ul>
   `;
 
