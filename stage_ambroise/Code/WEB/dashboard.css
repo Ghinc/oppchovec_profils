@@ -3275,9 +3275,15 @@ aside .electre-volet[aria-selected="true"] { background: #1f5f99; color: #fff; }
 .electre-schema-c2, .electre-schema-c3 { color: #111; }
 .electre-schema-b { flex: 0 0 34px; align-self: center; text-align: center; font-weight: 700; color: #1a3a5c; }
 #electretab .electre-comment { font-size: 13.5px; }
-#electretab .electre-sources td:nth-child(2) { text-align: left; white-space: normal; }
 .electre-relations td { vertical-align: baseline; }
 #electretab .electre-table th, .electre-parametres .electre-table th { text-transform: none; letter-spacing: 0; }
 #electretab .electre-comment-fermer { color: #222; margin: 0; box-shadow: none; }
 #electretab .electre-comment p { color: #222; }
 #electretab .electre-comment .electre-petit { color: #555; }
+/* Onglet ELECTRE TRI : le panneau de gauche montre les valeurs réelles, sans les notes sur 100 (la méthode travaille sur les valeurs réelles) */
+.bout-reel { display: none; }
+body.mode-electre:not(.mode-echelle-epci) #resultCommune .note-corse { display: none; }
+body.mode-electre:not(.mode-echelle-epci) #resultCommune .bout-reel { display: inline; }
+body.mode-electre:not(.mode-echelle-epci) #resultCommune small.valeur-reelle { font-size: inherit; color: inherit; }
+body.mode-electre:not(.mode-echelle-epci) #resultCommune .indicateur-valeur { font-size: 15px; font-weight: 700; }
+body.mode-electre:not(.mode-echelle-epci) #resultCommune .indicateur-row .indicateur-valeur::first-line { font-size: 15px; }

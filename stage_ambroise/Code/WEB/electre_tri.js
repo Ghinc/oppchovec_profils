@@ -300,7 +300,7 @@ function electreCouleurCommune(nom) {
 
 function electreStyle(nom) {
     const choisie = nom === electreEtat.selection;
-    return { fillColor: electreCouleurCommune(nom), color: choisie ? '#d00000' : '#333', weight: choisie ? 3 : 0.6, fillOpacity: 0.88 };
+    return { fillColor: electreCouleurCommune(nom), color: choisie ? '#ffcc00' : '#333', weight: choisie ? 4.5 : 0.6, fillOpacity: 0.88 };
 }
 
 function electreInfobulle(nom) {
@@ -526,10 +526,7 @@ function electreCommentHtml() {
         `${calLam && !ref.corse ? `<li>Avec ces réglages, les communes de France se répartissent ainsi (C₁ à C₄, pessimiste) : ${calLam.pessimiste.map(x => `${electreFmt(x, 1)} %`).join(' / ')}.</li>` : ''}` +
         `<li>${violations.length ? `Condition de séparation non respectée : ${violations.join(', ')}. Ces profils sont trop proches pour bien séparer les catégories.` : 'Condition de séparation des profils respectée sur tous les critères.'}</li>` +
         (ref.corse ? `<li>Cho1 : trois communes corses seulement ont un quartier prioritaire. Les trois profils valent donc 1, et l'écart interquartile utilisé est celui des communes françaises qui en ont un.</li>` : '') +
-        (ref.corse ? `<li>Les profils viennent des communes corses : C₄ veut dire « haut en Corse », pas « haut en France ».</li>` : '') + `</ul>` +
-
-        `<h4>7. Sources des indicateurs</h4>` +
-        `<div class="electre-table-defile"><table class="electre-table electre-provenance electre-sources"><tr><th>Critère</th><th>Source</th></tr>${crit.map(c => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${electreEch(c.provenance)}</td></tr>`).join('')}</table></div>`;
+        (ref.corse ? `<li>Les profils viennent des communes corses : C₄ veut dire « haut en Corse », pas « haut en France ».</li>` : '') + `</ul>`;
 }
 
 function electreBasculerComment(ouvrir) {

@@ -2359,9 +2359,16 @@ function libelleNote(pct, valeurReelle, hors = '') {
   return `${formaterNote(pct)}${hors}` + (profilCitoyen() ? '' : `\nvaleur réelle : ${valeurReelle}`);      // citoyen : la note seule
 }
 
+// Même libellé en HTML : note et « valeur réelle : » repérées, pour que l'onglet ELECTRE TRI (dashboard.css) ne montre que la valeur réelle
+function htmlLibelleNote(libelle) {
+  const [note, ...reste] = libelle.split('\n');
+  if (!reste.length) return libelle;
+  return `<span class="note-corse">${note}\n</span>${reste.join('\n').replace('valeur réelle : ', '<span class="note-corse">valeur réelle : </span>')}`;
+}
+
 // Cellule des tableaux de comparaison : note (1 décimale), valeur réelle en petit dessous
 function celluleNote(indicateur, valeur) {
-  return `${formaterNote(pctDepuisValeur(indicateur, valeur), 1)}` + (profilCitoyen() ? '' : `<small class="valeur-reelle">${formaterBrut(indicateur, valeur)}</small>`);
+  return `<span class="note-corse">${formaterNote(pctDepuisValeur(indicateur, valeur), 1)}</span>` + (profilCitoyen() ? '' : `<small class="valeur-reelle">${formaterBrut(indicateur, valeur)}</small>`);
 }
 
 function libelleSlider(indicateur, valeur) {
@@ -2372,10 +2379,11 @@ function libelleSlider(indicateur, valeur) {
 // une jauge plus remplie est plus favorable ; pour une sous-composante « moins = mieux », le curseur est inversé).
 function htmlBoutsEchelle(valeurGauche, valeurDroite) {
   const reelle = v => profilCitoyen() ? '' : ` : ${v}`;
+  const bout = v => profilCitoyen() ? '' : `<span class="bout-reel">${String(v).replace(" des habitants en quartier prioritaire", "")}</span>`;      // visible seulement dans l'onglet ELECTRE TRI, à la place de 0 / 100
   return `<span class="echelle-bout echelle-bas" title="Commune corse la moins favorable sur ce critère${reelle(valeurGauche)}">`
-       + `<span class="echelle-icone" aria-hidden="true">▼</span> 0 · moins favorable</span>`
+       + `<span class="echelle-icone" aria-hidden="true">▼</span> ${bout(valeurGauche)}<span class="note-corse">0 · moins favorable</span></span>`
        + `<span class="echelle-bout echelle-haut" title="Commune corse la plus favorable sur ce critère${reelle(valeurDroite)}">`
-       + `plus favorable · 100 <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
+       + `${bout(valeurDroite)}<span class="note-corse">plus favorable · 100</span> <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
 }
 
 function libelleEchelle(indicateur) {
@@ -2391,7 +2399,7 @@ function valeurBruteDepuisSlider(indicateur, input) {
 
 function majLibelleSlider(indicateur) {
   const input = document.getElementById(indicateur);
-  document.getElementById(indicateur + '_val').innerText = libelleSlider(indicateur, valeurBruteDepuisSlider(indicateur, input));
+  document.getElementById(indicateur + '_val').innerHTML = htmlLibelleNote(libelleSlider(indicateur, valeurBruteDepuisSlider(indicateur, input)));
 }
 
 // --- Sous-composantes ---
@@ -2610,7 +2618,7 @@ function htmlSousComposantes(indicateur, communeNom) {
       <div class="sc-row">
         <div class="sc-header">
           <span>${meta.label}${meta.inverse ? ' <em title="Une valeur plus basse est plus favorable : le curseur va du moins bien placé (à gauche) au mieux placé (à droite)">(moins = mieux)</em>' : ''}</span>
-          <span class="sc-valeur" id="${id}_val">${libelleSousComposante(indicateur, comp, valeurs[comp])}</span>
+          <span class="sc-valeur" id="${id}_val">${htmlLibelleNote(libelleSousComposante(indicateur, comp, valeurs[comp]))}</span>
         </div>
         <div class="slider-wrap">
           <span class="slider-origine" style="--p:${meta.inverse ? 100 - pctEntre(bornes, origine[comp]) : pctEntre(bornes, origine[comp])}" title="Valeur d'origine"></span>
@@ -2662,13 +2670,13 @@ function majSousComposante(indicateur, comp) {
   // Rafraîchir les libellés (et la position des autres parts, qui ont pu bouger)
   for (const [c, m] of Object.entries(def.composantes)) {
     if (m.binaire !== undefined) continue;
-    document.getElementById(`${indicateur}__${c}_val`).innerText = libelleSousComposante(indicateur, c, valeurs[c]);
+    document.getElementById(`${indicateur}__${c}_val`).innerHTML = htmlLibelleNote(libelleSousComposante(indicateur, c, valeurs[c]));
     if (c !== comp) {
       document.getElementById(`${indicateur}__${c}`).value = Math.min(100, Math.max(0, pctEntre(bornesSousComp[indicateur][c], valeurs[c])));
     }
   }
   const valeurIndicateur = def.calcul(valeurs);
-  document.getElementById(indicateur + '_val').innerText = libelleIndicateurDecompose(indicateur, valeurIndicateur);
+  document.getElementById(indicateur + '_val').innerHTML = htmlLibelleNote(libelleIndicateurDecompose(indicateur, valeurIndicateur));
   document.getElementById(indicateur + '_jauge').style.width = `${Math.min(100, Math.max(0, pctDepuisValeur(indicateur, valeurIndicateur)))}%`;
 }
 
@@ -2859,7 +2867,7 @@ function afficherCommune(communeNom) {
     ${htmlPopulationCommune(communeNom)}
     ${htmlResumeCommune(commune, communeNom)}
     <h4>Indicateurs :</h4>
-    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼, 0) et la plus favorable (▲, 100)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
+    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼<span class="note-corse">, 0</span>) et la plus favorable (▲<span class="note-corse">, 100</span>)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
     <ul>
   `;
 
@@ -2899,7 +2907,7 @@ function afficherCommune(communeNom) {
       <li class="indicateur-row${decompose ? ' indicateur-decompose' : ''}${classeDimension(nomIndicateur)}">
         <div class="indicateur-row-header">
           ${enteteIndicateurHtml(nomIndicateur, `<button class="info-button" data-indicator="${nomIndicateur}" onclick="toggleIndicatorInfo(event, '${nomIndicateur}')" aria-label="Définition de l’indicateur" aria-expanded="false" title="Afficher la définition et la source de l’indicateur"><span class="aide-icone" aria-hidden="true">?</span>Définition</button>`)}
-          <span class="indicateur-valeur" id="${nomIndicateur}_val">${decompose ? libelleIndicateurDecompose(nomIndicateur, valeur) : libelleSlider(nomIndicateur, valeur)}</span>
+          <span class="indicateur-valeur" id="${nomIndicateur}_val">${htmlLibelleNote(decompose ? libelleIndicateurDecompose(nomIndicateur, valeur) : libelleSlider(nomIndicateur, valeur))}</span>
         </div>
         <div id="info-${nomIndicateur}" class="indicator-info-box" style="display: none;">
           <button class="info-close-button" onclick="closeIndicatorInfo('${nomIndicateur}')" aria-label="Close">✕</button>

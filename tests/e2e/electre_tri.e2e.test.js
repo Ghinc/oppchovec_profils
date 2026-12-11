@@ -173,8 +173,8 @@ test('ELECTRE TRI : fiche d\'une commune (échelle avec fourchette, points forts
     assert.equal(await fiche.locator('.electre-calcul table').first().locator('tr').count(), 11, '10 indicateurs + en-tête');
     assert.equal(await fiche.locator('.electre-calcul table.electre-seuils').locator('tr').count(), 11, 'seuils q / p de chaque profil : 10 indicateurs + en-tête');
     assert.ok((await fiche.locator('.electre-calcul table.electre-seuils').textContent()).includes('Quartiers prioritaires'));
-    // la commune sélectionnée est entourée en rouge
-    assert.equal(await page.evaluate((n) => { let c; electreCouche.eachLayer((l) => { if (l._electreNom === n) c = l.options.color; }); return c; }, nom), '#d00000');
+    // la commune sélectionnée est entourée en jaune
+    assert.equal(await page.evaluate((n) => { let c; electreCouche.eachLayer((l) => { if (l._electreNom === n) c = l.options.color; }); return c; }, nom), '#ffcc00');
     // fiabilité : calculée en arrière-plan (400 tirages), affichée en mots
     await page.waitForFunction(() => electreEtat.stab && electreEtat.stab.length === 360, null, { timeout: 20000 });
     assert.ok(/Robustesse : C[₁₂₃₄] dans \d+ % des tirages/.test((await fiche.textContent()).replace(/\s+/g, ' ')));
@@ -254,7 +254,7 @@ test('ELECTRE TRI : une seule explication détaillée (« Comment ça marche ? �
     const cfg = params.configurations[DEFAUT];
     const brut = texte.toLowerCase();
     for (const mot of ['P20', 'médiane', 'P80', "seuil d'indifférence", 'seuil de préférence', 'λ = 0,65', 'pessimiste', 'optimiste', 'incomparabilité', 'crédibilité', 'concordance', 'surclasse', 'profils limites',
-      'robustesse', `${cfg.robustesse.tirages} tirages`, 'provisoire', 'sources des indicateurs']) assert.ok(brut.includes(mot.toLowerCase()), mot);
+      'robustesse', `${cfg.robustesse.tirages} tirages`, 'provisoire']) assert.ok(brut.includes(mot.toLowerCase()), mot);
     // poids des dimensions = ceux de la configuration par défaut (Opp 44,6 %, etc.)
     const pd = {};
     params.criteres.forEach((c) => { pd[c.dimension] = (pd[c.dimension] || 0) + cfg.poids[c.cle]; });
@@ -414,13 +414,19 @@ test('ELECTRE TRI, volet « Valeurs d’une commune » : commune partagée avec 
     assert.ok((await page.locator('#electre-fiche h4').innerText()).includes('Ajaccio'));
     await page.evaluate(() => electreSelectionner('Corte'));
     assert.equal(await page.inputValue('#communeSelect'), 'Corte');
+    // valeurs réelles dans cet onglet, notes sur 100 ailleurs
+    const valeur = () => page.locator('#Indicateur_Vec1_val').innerText();
+    assert.ok(/^[\d\s]+ €$/.test((await valeur()).trim()), await valeur());
+    assert.ok(!(await page.locator('#resultCommune .panneau-volet[data-volet="fiche"]').innerText()).includes('/ 100'));
     const avant = await page.evaluate(() => electreDetail(electreValeurs('Corte'), electreParams, electreOptions(), electreEtat.lambda).a[6]);
     await page.$eval('#Indicateur_Vec1', (el) => { el.value = 0; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.locator('#resultCommune button', { hasText: 'Recalculer' }).click();
     const apres = await page.evaluate(() => electreValeurs('Corte')[6]);
     assert.ok(apres < avant, `${avant} → ${apres}`);
+    assert.ok((await valeur()).includes('€') && !(await valeur()).includes('/ 100'));
     await page.click('.tab-button[data-tab="oppchovectab"]');
     assert.ok(await page.locator('#communeSelect').isVisible());
+    assert.ok((await valeur()).includes('/ 100'));
     assert.ok(!(await page.locator('.electre-volets').isVisible()));
     assert.deepEqual(nouvellesErreurs(), []);
   });

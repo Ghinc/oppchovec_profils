@@ -74,7 +74,7 @@ test('formats d\'affichage : valeur brute avec son unité', async () => {
   assert.equal(f('Cho1', 1), '0,0 % des habitants en quartier prioritaire');
   assert.equal(f('Opp3', 0.9560499), '0,956');
   assert.match(normaliser(app.ev("libelleSlider('Indicateur_Vec1', 20530)")), /^18 \/ 100\nvaleur réelle : 20 530 €$/);
-  assert.match(normaliser(app.ev("libelleEchelle('Indicateur_Vec1')").replace(/<[^>]+>/g, '')), /^▼ 0 · moins favorableplus favorable · 100 ▲$/);
+  assert.match(normaliser(app.ev("libelleEchelle('Indicateur_Vec1')").replace(/<span class="bout-reel">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '')), /^▼ 0 · moins favorableplus favorable · 100 ▲$/);
 });
 
 test('META_INDICATEURS couvre exactement les 10 indicateurs', async () => {

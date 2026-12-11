@@ -83,8 +83,8 @@ test('déplacer un curseur de sous-composante met à jour la valeur affichée de
   inputs.Indicateur_Opp4__fibre.value = '0';
   app.ev("majSousComposante('Indicateur_Opp4', 'fibre')");
   // fibre ramenée à la fibre minimale corse (0) => (4G + débit + 0) / 3
-  assert.match(normaliser(app.elements.get('Indicateur_Opp4_val').innerText), new RegExp("^\\d+(,\\d)? / 100\\nvaleur réelle : " + ((o.g4 + o.debit) / 3).toFixed(1).replace('.', ',') + ' %'));
-  assert.match(normaliser(app.elements.get('Indicateur_Opp4__fibre_val').innerText), /^0 \/ 100\nvaleur réelle : 0 %$/);
+  assert.match(normaliser(app.elements.get('Indicateur_Opp4_val').innerHTML.replace(/<[^>]+>/g, '')), new RegExp("^\\d+(,\\d)? / 100\\nvaleur réelle : " + ((o.g4 + o.debit) / 3).toFixed(1).replace('.', ',') + ' %'));
+  assert.match(normaliser(app.elements.get('Indicateur_Opp4__fibre_val').innerHTML.replace(/<[^>]+>/g, '')), /^0 \/ 100\nvaleur réelle : 0 %$/);
   assert.deepEqual(photo(app), avant, 'rien ne doit changer tant que « Recalculer » n\'est pas cliqué');
   assert.equal(app.ev("sousComposantesCommune.Bastia.Indicateur_Opp4.fibre"), o.fibre);
 });
