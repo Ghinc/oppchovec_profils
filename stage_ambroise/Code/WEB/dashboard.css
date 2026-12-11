@@ -3114,4 +3114,6 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
 
 /* Comparaisons (communes, EPCI) : la meilleure valeur de chaque ligne en vrai gras (« #resultCommune strong » la rendait plus pâle que l'autre) */
 #resultCommune #comparaisonCommune td strong,
-#resultCommune .epci-table-comparaison td strong { font-weight: 700; color: #0f1c2b; }
+#resultCommune .epci-table-comparaison td strong { font-weight: 800; font-size: 15px; color: #0f1c2b; }
+#resultCommune #comparaisonCommune tbody tr > td:not(:first-child):not([colspan]) { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+#resultCommune #comparaisonCommune td .valeur-reelle { white-space: normal; }
