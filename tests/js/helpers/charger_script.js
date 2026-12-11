@@ -127,7 +127,7 @@ function executer(ctx, fichier) {
 async function chargerApp({ chargementAuto = true } = {}) {
   const base = creerContexte();
   const { ctx } = base;
-  for (const f of ['cah_data.js', 'lisa_data.js', 'lisa_data_1pct.js', 'lisa_data_betti.js', 'lisa_data_betti_1pct.js', 'evolution.js', 'epci.js', 'dominance.js', 'rang_fourchette.js', 'comparer.js', 'electre_tri.js', 'script.js']) {
+  for (const f of ['commun.js', 'evolution.js', 'epci.js', 'dominance.js', 'rang_fourchette.js', 'comparer.js', 'electre_tri.js', 'script.js']) {
     executer(ctx, f);
   }
   const ev = (expr) => vm.runInContext(expr, ctx);
@@ -137,5 +137,8 @@ async function chargerApp({ chargementAuto = true } = {}) {
   if (chargementAuto) await ev('chargerFichiersAutomatiquement()');
   return { ...base, ev, executer: (f) => executer(ctx, f), RACINE, WEB };
 }
+
+// fonctions partagées, globales dans la page : les tests qui chargent un seul fichier (require) en ont besoin aussi
+Object.assign(globalThis, require(path.join(WEB, 'commun.js')));
 
 module.exports = { chargerApp, RACINE, WEB };

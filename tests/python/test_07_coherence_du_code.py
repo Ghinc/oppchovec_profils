@@ -99,13 +99,12 @@ class FichiersEtIdentifiantsReferences(unittest.TestCase):
                 with self.subTest(index=index.name, ref=ref):
                     self.assertTrue((index.parent / chemin).exists(), f"{ref} introuvable depuis {index.parent}")
 
-    def test_index_html_charge_tous_les_fichiers_de_donnees_js(self):
+    def test_outil_html_charge_les_scripts_utiles(self):
         texte = INDEX.read_text(encoding="utf-8")
-        for f in ("cah_data.js", "lisa_data.js", "lisa_data_1pct.js", "lisa_data_betti.js", "lisa_data_betti_1pct.js", "script.js"):
-            self.assertRegex(texte, rf'src="[^"]*{f}(\?v=[\w.-]+)?"')
-        # script.js doit venir après les fichiers de données qu'il lit au chargement
-        self.assertLess(texte.index("lisa_data_betti_1pct.js"), texte.index("script.js"))
-        self.assertLess(texte.index("cah_data.js"), texte.index("script.js"))
+        self.assertLess(texte.index("commun.js"), texte.index("epci.js"))          # fonctions partagées en premier
+        self.assertIn("script.js", texte)
+        for f in ("cah_data.js", "lisa_data"):          # onglets absents de ce site : données non téléchargées
+            self.assertNotIn(f, texte)
 
     def test_identifiants_du_dom_utilises_par_script_js_existent(self):
         """Chaque getElementById('x') littéral doit viser un id de outil.html ou un id créé dynamiquement par script.js."""
@@ -114,11 +113,7 @@ class FichiersEtIdentifiantsReferences(unittest.TestCase):
         ids_html = set(re.findall(r'\bid="([^"]+)"', html))
         ids_dynamiques = set(re.findall(r'\bid="([\w\-]+)"', src)) | set(re.findall(r"\.id\s*=\s*'([\w\-]+)'", src))
         utilises = set(re.findall(r"getElementById\(\s*['\"]([\w\-]+)['\"]\s*\)", src))
-        # Version « démo » : le code des onglets retirés (LISA, CAH, Parangons, Corrélation, Entreprises, Data Visualisation, chatbot)
-        # et le choix de langue sont encore dans script.js, mais plus dans outil.html ; leurs identifiants sont attendus absents.
-        retires = re.compile(r"^(cah\d|toggleCAH|chatbot|checkbox-english|correlation|scatter-chart|map-(correlation|subjectif|entreprises|parangons|lisa)"
-                             r"|parangons-|histogram-chart|top10-|datavis-)")
-        manquants = sorted(i for i in utilises - ids_html - ids_dynamiques if not retires.match(i))
+        manquants = sorted(i for i in utilises - ids_html - ids_dynamiques)
         self.assertEqual(manquants, [], f"identifiants utilisés par script.js mais absents de outil.html : {manquants}")
 
     def test_onglets_cibles_par_script_js_existent_dans_index_html(self):
@@ -134,19 +129,17 @@ class DescriptionsDeLInterface(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         src = js()
-        cls.fr = re.search(r"fr:\s*\{.*?descriptions:\s*\{(.*?)\n\s*\}", src, re.S).group(1)
-        cls.en = re.search(r"en:\s*\{.*?descriptions:\s*\{(.*?)\n\s*\}", src, re.S).group(1)
+        cls.fr = re.search(r"DESCRIPTIONS_INDICATEURS = \{(.*?)\n\};", src, re.S).group(1)
 
     def desc(self, bloc, ind):
         return re.search(rf"Indicateur_{ind}:\s*\"([^\"]*)\"", bloc).group(1)
 
-    def test_dix_indicateurs_decrits_en_francais_et_en_anglais(self):
+    def test_dix_indicateurs_decrits_en_francais(self):
         for ind in ("Opp1", "Opp2", "Opp3", "Opp4", "Cho1", "Cho2", "Vec1", "Vec2", "Vec3", "Vec4"):
             self.assertTrue(self.desc(self.fr, ind))
-            self.assertTrue(self.desc(self.en, ind))
 
     def test_descriptions_conformes_aux_formules(self):
-        for bloc in (self.fr, self.en):
+        for bloc in (self.fr,):
             # Cho1 = exp(− part de la population en QPV), part entre 0 et 1 (article European Planning Studies) ; plus −log du nombre de personnes (avant novembre 2026)
             self.assertIn("exp(", self.desc(bloc, "Cho1"))
             self.assertNotIn("log(", self.desc(bloc, "Cho1"), "Cho1 est exp(− part), plus −log(nombre de personnes)")

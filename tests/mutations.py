@@ -119,15 +119,8 @@ MUTATIONS = [
     Mutation("doc_echelle_trop_etroite", "une échelle documentée plus étroite que les données", "stage_ambroise/Code/VERIFICATION_COHERENCE_DONNEES.md", remplacer("**Vec4** : 0 à 5300", "**Vec4** : 0 à 5000")),
     # ---- comportements visibles dans le navigateur -------------------------------------------------------------------
     Mutation("jenks_borne_exclusive_cartes", "carte : une valeur égale à un seuil passe dans la classe supérieure", f"{WEB}/script.js",
-             remplacer("""        for (let i = 1; i < seuils.length - 1; i++) {\r\n            if (value <= seuils[i]) {\r\n                return colorsJenks[i - 1];""",
-                       """        for (let i = 1; i < seuils.length - 1; i++) {\r\n            if (value < seuils[i]) {\r\n                return colorsJenks[i - 1];"""),
+             remplacer("if (valeur <= seuils[i]) return i;", "if (valeur < seuils[i]) return i;"),
              suites=("e2e",), attendu=("e2e",)),
-    Mutation("histogramme_borne_exclusive", "histogramme : seuil exclu de sa classe", f"{WEB}/script.js",
-             remplacer("item.score >= seuils[i] && item.score <= seuils[i + 1]", "item.score >= seuils[i] && item.score < seuils[i + 1]"), suites=("e2e",), attendu=("e2e",)),
-    Mutation("top10_tri_inverse", "top 10 trié à l'envers", f"{WEB}/script.js",
-             remplacer("})).sort((a, b) => b.score - a.score);", "})).sort((a, b) => a.score - b.score);"), suites=("e2e",), attendu=("e2e",)),
-    Mutation("parangons_tri_inverse", "parangons triés du plus éloigné au plus proche de la moyenne", f"{WEB}/script.js",
-             remplacer("Math.abs(a.score - cl.mean) - Math.abs(b.score - cl.mean)", "Math.abs(b.score - cl.mean) - Math.abs(a.score - cl.mean)"), suites=("e2e",), attendu=("e2e",)),
     Mutation("css_croix_bulle_masquee", "ancienne règle CSS : la croix ✕ de la bulle d'info est masquée", f"{WEB}/dashboard.css",
              remplacer(".indicateur-row button:not(.info-button):not(.info-close-button) {", ".indicateur-row button {"), suites=("e2e",), attendu=("e2e",)),
     Mutation("minuterie_invalidate_sans_garde", "invalidateSize différé sans protection (course avec la bascule p_k)", f"{WEB}/script.js",
@@ -142,8 +135,6 @@ MUTATIONS = [
              remplacer("DATA_JSON = WEB / 'data_scores_0_10.json'", "DATA_JSON = 'c:/These/oppchovec_visu/stage_ambroise/Code/WEB/data_scores_0_10.json'")),
     Mutation("garde_gen_lisa_betti_retiree", "gen_lisa_betti.py (Queen, obsolète) peut de nouveau écraser les fichiers LISA", "gen_lisa_betti.py",
              remplacer("if '--ancienne-methode' not in sys.argv:", "if False:")),
-    Mutation("correlation_r_biaisee", "coefficient de corrélation faussé", f"{WEB}/script.js",
-             remplacer("const r = ss_xy / Math.sqrt(ss_xx * ss_yy);", "const r = 0.97 * ss_xy / Math.sqrt(ss_xx * ss_yy);"), suites=("e2e",), attendu=("e2e",)),
 ]
 
 

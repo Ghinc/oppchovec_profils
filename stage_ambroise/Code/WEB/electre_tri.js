@@ -10,8 +10,7 @@
 
 // ---------- Calcul (fonctions pures) ----------
 
-const mode0 = cfg => cfg.seuils_mode ?? (cfg.seuils_par_profil ? 'par_profil' : 'constants');
-const profilNom0 = cfg => cfg.noms_profils || ['Q1 national', 'Médiane nationale', 'Q3 national'];
+const electreModeSeuils = cfg => cfg.seuils_mode ?? (cfg.seuils_par_profil ? 'par_profil' : 'constants');
 
 // Configuration choisie (options.configuration, sinon celle par défaut du fichier)
 // Réglages du panneau de gauche (options.poids, options.profils, options.seuils : seulement ceux qui ont été modifiés) : ils remplacent ceux de la configuration, sans toucher au fichier.
@@ -49,7 +48,7 @@ function electrePreparer(params, options = {}) {
     const sens = crit.map(c => (options.opp2Inverse && c.cle === 'Opp2' ? -1 : c.sens));
     const profils = Array.from({ length: H }, (_, h) => crit.map((c, j) => (sens[j] === 1 ? cfg.profils[c.cle][h] : -cfg.profils[c.cle][H - 1 - h])));      // critère à minimiser : opposé, profils renversés pour rester croissants
     const iqr = crit.map(c => cfg.iqr[c.cle]);
-    const mode = cfg.seuils_mode ?? (cfg.seuils_par_profil ? 'par_profil' : 'constants');          // constants : q et p identiques pour tous les profils ; par_profil ; hybride
+    const mode = electreModeSeuils(cfg);          // constants : q et p identiques pour tous les profils ; par_profil ; hybride
     const demiEcart = (h, j) => {          // moitié du plus petit écart entre le profil h et ses voisins, pour le critère j
         let demi = Infinity;
         if (h > 0) demi = Math.min(demi, (profils[h][j] - profils[h - 1][j]) / 2);
@@ -217,7 +216,6 @@ function electreStabilite(valeursCommunes, params, options = {}) {
 // ---------- Affichage ----------
 // Vocabulaire d'ELECTRE TRI (onglet réservé au profil chercheur) : catégories C₁ à C₄, profils limites b₁ à b₃, affectations pessimiste et optimiste, crédibilité σ, niveau de coupe λ.
 
-const electreEch = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const electreFmt = (x, d = 2) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const electrePct = (x, d = 0) => `${electreFmt(100 * x, d)} %`;
 
@@ -305,9 +303,9 @@ function electreStyle(nom) {
 
 function electreInfobulle(nom) {
     const i = electreIndex(nom);
-    if (i < 0 || electreEtat.pess[i] === null) return `<strong>${electreEch(nom)}</strong>`;
+    if (i < 0 || electreEtat.pess[i] === null) return `<strong>${echapperHtml(nom)}</strong>`;
     const p = electreClasseInfo(electreEtat.pess[i]).court, o = electreClasseInfo(electreEtat.opt[i]).court;
-    return `<strong>${electreEch(nom)}</strong><br>${p === o ? `${p} (pessimiste = optimiste)` : `${p} (pessimiste)<br>${o} (optimiste)`}`;
+    return `<strong>${echapperHtml(nom)}</strong><br>${p === o ? `${p} (pessimiste = optimiste)` : `${p} (pessimiste)<br>${o} (optimiste)`}`;
 }
 
 function electreLegende() {
@@ -316,8 +314,8 @@ function electreLegende() {
     let titre, lignes;
     if (mode === 'pessimiste' || mode === 'optimiste') {
         titre = mode === 'pessimiste' ? 'Affectation pessimiste' : 'Affectation optimiste';
-        lignes = electreClasses().map(c => `<div class="electre-classe">${pastille(c.couleur)}${electreEch(c.libelle)}</div>`);
-        lignes.push(`<div class="electre-petit">${electreProfilsCourts().map((n, h) => `${electreNomB(h)} = ${electreEch(n)}`).join(' · ')}${electreEtat.reglages.profils ? '<br>* modifié sur au moins un critère' : ''}</div>`);
+        lignes = electreClasses().map(c => `<div class="electre-classe">${pastille(c.couleur)}${echapperHtml(c.libelle)}</div>`);
+        lignes.push(`<div class="electre-petit">${electreProfilsCourts().map((n, h) => `${electreNomB(h)} = ${echapperHtml(n)}`).join(' · ')}${electreEtat.reglages.profils ? '<br>* modifié sur au moins un critère' : ''}</div>`);
     } else if (mode === 'incomparable') {
         titre = 'Écart entre les deux affectations';
         lignes = ['aucun : pessimiste = optimiste', '1 catégorie (incomparable à un profil)', '2 catégories ou plus'].map((l, k) => `<div class="electre-classe">${pastille(ELECTRE_COULEURS_INCOMPARABLE[k])}${l}</div>`);
@@ -332,9 +330,7 @@ function electreLegende() {
 
 function electreClasseJenks(nom) {          // classe (0 à 4) de l'indice actuel de la commune, pour comparer
     if (typeof indiceFinale === 'undefined' || typeof seuilsJenks === 'undefined' || indiceFinale[nom] === undefined) return null;
-    const s = seuilsJenks.oppchovec;
-    for (let i = 1; i < s.length; i++) if (indiceFinale[nom] <= s[i]) return i - 1;
-    return s.length - 2;
+    return classeJenks(indiceFinale[nom], seuilsJenks.oppchovec) - 1;
 }
 
 // Fiabilité du classement d'une commune en mots : part des tirages (poids, lambda, seuils) qui redonnent sa classe
@@ -349,9 +345,9 @@ function electreFiabilite(s) {
 function electreBarreHtml(nom, parts, total, detail) {
     const segments = parts.map((n, h) => {
         const c = electreClasseInfo(h), part = total ? n / total : 0;
-        return `<div class="electre-segment" data-classe="${h}" data-n="${detail ? n : ''}" style="width:${(100 * part).toFixed(2)}%;background:${c.couleur}" title="${electreEch(c.libelle)} : ${detail ? `${n} communes (${electrePct(part)})` : electrePct(part)}">${part >= 0.07 ? electrePct(part) : ''}</div>`;
+        return `<div class="electre-segment" data-classe="${h}" data-n="${detail ? n : ''}" style="width:${(100 * part).toFixed(2)}%;background:${c.couleur}" title="${echapperHtml(c.libelle)} : ${detail ? `${n} communes (${electrePct(part)})` : electrePct(part)}">${part >= 0.07 ? electrePct(part) : ''}</div>`;
     }).join('');
-    return `<div class="electre-barre-ligne"><span class="electre-barre-nom">${electreEch(nom)}</span><div class="electre-barre">${segments}</div></div>`;
+    return `<div class="electre-barre-ligne"><span class="electre-barre-nom">${echapperHtml(nom)}</span><div class="electre-barre">${segments}</div></div>`;
 }
 
 function electreResumeHtml() {
@@ -378,11 +374,11 @@ function electreResumeHtml() {
         const m = Array.from({ length: H }, () => new Array(ndj).fill(0));
         electreEtat.noms.forEach((nom, i) => { const j = electreClasseJenks(nom); if (j !== null && electreEtat.pess[i] !== null) m[electreEtat.pess[i]][j]++; });
         croise = `<h5>Croisement avec les classes de l'indice (Jenks, 1 = la plus basse)</h5><table class="electre-table electre-croise"><tr><th>Affectation pessimiste</th>${Array.from({ length: ndj }, (_, j) => `<th>${j + 1}</th>`).join('')}</tr>` +
-            electreClasses().map((c, h) => `<tr><td>${electreEch(c.court)}</td>${m[h].map(x => `<td>${x || '·'}</td>`).join('')}</tr>`).join('') + `</table>`;
+            electreClasses().map((c, h) => `<tr><td>${echapperHtml(c.court)}</td>${m[h].map(x => `<td>${x || '·'}</td>`).join('')}</tr>`).join('') + `</table>`;
     }
     const stab = electreEtat.stab ? `Robustesse médiane : <strong>${electrePct([...electreEtat.stab].sort((a, b) => a - b)[Math.floor(n / 2)])}</strong> des tirages dans la catégorie la plus fréquente.` : 'Robustesse : calcul en cours…';
     html += `<details class="electre-plus"><summary>Pour aller plus loin</summary><div class="electre-petit">${stab}</div>${croise}` +
-        `<div class="electre-petit">Configuration : ${electreEch(cfg.libelle)}${cfg.modifiee ? ' (paramètres modifiés)' : ''}.</div></details>`;
+        `<div class="electre-petit">Configuration : ${echapperHtml(cfg.libelle)}${cfg.modifiee ? ' (paramètres modifiés)' : ''}.</div></details>`;
     return html;
 }
 
@@ -391,15 +387,15 @@ function electreEchelleHtml(pess, opt) {
     const segments = electreClasses().map((c, h) => {
         const dedans = h >= pess && h <= opt;
         const etiquette = pess === opt ? (h === pess ? 'pess. = opt.' : '') : h === pess ? 'pessimiste' : h === opt ? 'optimiste' : '';
-        return `<div class="electre-marche${dedans ? ' dedans' : ''}" style="--c:${c.couleur}" title="${electreEch(c.libelle)}"><span class="electre-marche-nom">${electreEch(c.court)}</span><span class="electre-marche-note">${etiquette}</span></div>`;
+        return `<div class="electre-marche${dedans ? ' dedans' : ''}" style="--c:${c.couleur}" title="${echapperHtml(c.libelle)}"><span class="electre-marche-nom">${echapperHtml(c.court)}</span><span class="electre-marche-note">${etiquette}</span></div>`;
     }).join('');
-    return `<div class="electre-echelle" role="img" aria-label="Affectation pessimiste : ${electreEch(electreClasseInfo(pess).libelle)} ; affectation optimiste : ${electreEch(electreClasseInfo(opt).libelle)}">${segments}</div>`;
+    return `<div class="electre-echelle" role="img" aria-label="Affectation pessimiste : ${echapperHtml(electreClasseInfo(pess).libelle)} ; affectation optimiste : ${echapperHtml(electreClasseInfo(opt).libelle)}">${segments}</div>`;
 }
 
 function electreJaugeHtml(position, valeurTexte, titre) {
     const c = electreClasseInfo(position).couleur;
     const cases = [0, 1, 2, 3].map(k => `<i class="electre-case${k <= position ? ' pleine' : ''}" style="--c:${c}"></i>`).join('');
-    return `<span class="electre-jauge" title="${electreEch(titre)}" role="img" aria-label="${electreEch(electreClasseInfo(position).libelle)} : ${electreEch(valeurTexte)}">${cases}</span>`;
+    return `<span class="electre-jauge" title="${echapperHtml(titre)}" role="img" aria-label="${echapperHtml(electreClasseInfo(position).libelle)} : ${echapperHtml(valeurTexte)}">${cases}</span>`;
 }
 
 function electreRelation(ab, ba, lam) {
@@ -409,7 +405,7 @@ function electreRelation(ab, ba, lam) {
 
 function electreCommuneHtml(nom) {
     const i = electreIndex(nom), val = electreValeurs(nom);
-    if (i < 0 || !val) return `<span class="electre-petit">Données introuvables pour ${electreEch(nom)}.</span>`;
+    if (i < 0 || !val) return `<span class="electre-petit">Données introuvables pour ${echapperHtml(nom)}.</span>`;
     const d = electreDetail(val, electreParams, electreOptions(), electreEtat.lambda), crit = electreParams.criteres, prm = d.prm, cfg = electreCfg(), profilCourt = electreProfilsCourts(cfg);
     const meta = typeof META_INDICATEURS !== 'undefined' ? META_INDICATEURS : {};
     const fmtVal = (c, x) => (typeof formaterValeur === 'function' && meta[c.indicateur] ? formaterValeur(meta[c.indicateur], x) : electreFmt(x, 2));
@@ -417,54 +413,54 @@ function electreCommuneHtml(nom) {
     const cp = electreClasseInfo(d.pess), co = electreClasseInfo(d.opt), lam = electreEtat.lambda;
     const relations = d.parProfil.map(({ ab, ba }) => electreRelation(ab, ba, lam));
     const incomparables = relations.map((r, h) => (r.signe === 'R' ? electreNomB(h) : null)).filter(Boolean);
-    const verdict = d.pess === d.opt ? `Affectations pessimiste et optimiste identiques : <strong>${electreEch(cp.libelle)}</strong>.`
-        : `Pessimiste : <strong>${electreEch(cp.court)}</strong> · Optimiste : <strong>${electreEch(co.court)}</strong>${incomparables.length ? ` (commune incomparable à ${incomparables.join(' et ')})` : ''}.`;
+    const verdict = d.pess === d.opt ? `Affectations pessimiste et optimiste identiques : <strong>${echapperHtml(cp.libelle)}</strong>.`
+        : `Pessimiste : <strong>${echapperHtml(cp.court)}</strong> · Optimiste : <strong>${echapperHtml(co.court)}</strong>${incomparables.length ? ` (commune incomparable à ${incomparables.join(' et ')})` : ''}.`;
     let robustesse = '<span class="electre-petit">Robustesse : calcul en cours…</span>';
     if (electreEtat.stab) {
         const m = electreEtat.modale[i];
         robustesse = `<span class="electre-fiab electre-fiab-${electreFiabilite(electreEtat.stab[i]).niveau}">Robustesse : ${electreClasseInfo(m).court} dans ${electrePct(electreEtat.stab[i])} des tirages</span>` +
             (m !== d.pess ? ' <span class="electre-petit">(catégorie différente de l\'affectation pessimiste actuelle)</span>' : '');
     }
-    const lignesProfils = d.parProfil.map(({ h, ab, ba }) => `<tr><td>${electreNomB(h)} (${electreEch(profilCourt[h])})</td><td>${electreFmt(ab.sigma)}</td><td>${electreFmt(ba.sigma)}</td>` +
+    const lignesProfils = d.parProfil.map(({ h, ab, ba }) => `<tr><td>${electreNomB(h)} (${echapperHtml(profilCourt[h])})</td><td>${electreFmt(ab.sigma)}</td><td>${electreFmt(ba.sigma)}</td>` +
         `<td><strong>${relations[h].signe === '≺' ? `${electreNomB(h)} ≻ a` : `a ${relations[h].signe} ${electreNomB(h)}`}</strong> <span class="electre-petit">${relations[h].mot}</span></td></tr>`).join('');
     // critères au-dessus de b₂ et critères sous b₁, les plus lourds d'abord
     const lignes = crit.map((c, j) => ({ c, j, pos: d.position[j] }));
     const hauts = lignes.filter(x => x.pos >= 2).sort((a, b) => b.pos - a.pos || prm.w[b.j] - prm.w[a.j]);
     const bas = lignes.filter(x => x.pos === 0).sort((a, b) => prm.w[b.j] - prm.w[a.j]);
-    const puces = (liste, classe) => (liste.length ? liste.slice(0, ELECTRE_FORCES_MAX).map(x => `<span class="electre-pt ${classe}" title="${electreEch(x.c.capacite)}">${electreEch(x.c.nom)}</span>`).join('') +
+    const puces = (liste, classe) => (liste.length ? liste.slice(0, ELECTRE_FORCES_MAX).map(x => `<span class="electre-pt ${classe}" title="${echapperHtml(x.c.capacite)}">${echapperHtml(x.c.nom)}</span>`).join('') +
         (liste.length > ELECTRE_FORCES_MAX ? `<span class="electre-petit"> +${liste.length - ELECTRE_FORCES_MAX} autres</span>` : '') : '<span class="electre-petit">aucun</span>');
-    const jauges = crit.map((c, j) => `<div class="electre-ligne-jauge"><span class="electre-ind" title="${electreEch(c.capacite)}">${electreEch(c.nom)}</span>` +
+    const jauges = crit.map((c, j) => `<div class="electre-ligne-jauge"><span class="electre-ind" title="${echapperHtml(c.capacite)}">${echapperHtml(c.nom)}</span>` +
         `${electreJaugeHtml(d.position[j], fmtVal(c, val[j]), `${c.nom} : ${fmtVal(c, val[j])} (${cfg.profils[c.cle].map((x, h) => `${electreNomB(h)} ${fmtNum(c, x)}`).join(', ')})`)}` +
         `<span class="electre-val">${fmtVal(c, val[j])}</span></div>`).join('');
     // détail du calcul (replié) : concordance de chaque critère, puis seuils
-    const lignesInd = crit.map((c, j) => `<tr><td title="${electreEch(c.provenance)}">${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${fmtNum(c, val[j])}</td>${cfg.profils[c.cle].map((x, h) =>
+    const lignesInd = crit.map((c, j) => `<tr><td title="${echapperHtml(c.provenance)}">${echapperHtml(c.cle)} · ${echapperHtml(c.nom)}</td><td>${fmtNum(c, val[j])}</td>${cfg.profils[c.cle].map((x, h) =>
         `<td title="concordance c(a,${electreNomB(h)})">${fmtNum(c, x)}<br><span class="electre-petit">${electreFmt(d.parProfil[h].ab.c[j])}</span></td>`).join('')}<td>${electreFmt(100 * prm.w[j], 1)} %</td></tr>`).join('');
     const fmtSeuil = (c, x) => electreFmt(x * ((meta[c.indicateur] && meta[c.indicateur].facteur) || 1), (meta[c.indicateur] ? meta[c.indicateur].decimales : 2) + 1);
-    const lignesSeuils = crit.map((c, j) => `<tr><td>${electreEch(c.nom)}</td>${prm.profils.map((b, h) => `<td>${fmtSeuil(c, prm.q[h][j])} / ${fmtSeuil(c, prm.p[h][j])}</td>`).join('')}</tr>`).join('');
+    const lignesSeuils = crit.map((c, j) => `<tr><td>${echapperHtml(c.nom)}</td>${prm.profils.map((b, h) => `<td>${fmtSeuil(c, prm.q[h][j])} / ${fmtSeuil(c, prm.p[h][j])}</td>`).join('')}</tr>`).join('');
     let retient = '';
     if (d.pess < prm.H) {
         const h = d.pess, ab = d.parProfil[h].ab;
         const pen = crit.map((c, j) => ({ nom: c.nom, perte: prm.w[j] * (1 - ab.c[j]), veto: ab.d[j] > ab.concordance })).filter(x => x.perte > 1e-9).sort((x, y) => y.perte - x.perte).slice(0, 3);
         retient = `<div class="electre-petit">Pour passer en ${electreClasseInfo(h + 1).court} (pessimiste), il manque ${electreFmt(Math.max(0, lam - ab.sigma))} à σ(a, ${electreNomB(h)})` +
-            (pen.length ? ` ; critères les plus discordants : ${pen.map(x => `<strong>${electreEch(x.nom)}</strong> (−${electreFmt(x.perte, 3)}${x.veto ? ', veto' : ''})`).join(', ')}.` : '.') + '</div>';
+            (pen.length ? ` ; critères les plus discordants : ${pen.map(x => `<strong>${echapperHtml(x.nom)}</strong> (−${electreFmt(x.perte, 3)}${x.veto ? ', veto' : ''})`).join(', ')}.` : '.') + '</div>';
     }
     const jenks = electreClasseJenks(nom);
     const indice = typeof indiceFinale !== 'undefined' && indiceFinale[nom] !== undefined ? `Indice OppChoVec : ${electreFmt(indiceFinale[nom])} / 10${jenks !== null ? ` (classe de Jenks ${jenks + 1} sur 5)` : ''}. ` : '';
     const s = cfg.seuils;
-    const seuilsTexte = mode0(cfg) === 'constants' ? `Seuils constants : q = ${electreFmt(s.q_frac)} et p = ${electreFmt(s.p_frac)} écart interquartile.`
-        : mode0(cfg) === 'hybride' ? `Seuils : q = ${electreFmt(s.q_frac)} et p = ${electreFmt(s.p_frac)} écart interquartile, réduits pour les profils trop proches (condition de séparation).`
+    const seuilsTexte = electreModeSeuils(cfg) === 'constants' ? `Seuils constants : q = ${electreFmt(s.q_frac)} et p = ${electreFmt(s.p_frac)} écart interquartile.`
+        : electreModeSeuils(cfg) === 'hybride' ? `Seuils : q = ${electreFmt(s.q_frac)} et p = ${electreFmt(s.p_frac)} écart interquartile, réduits pour les profils trop proches (condition de séparation).`
         : `Seuils propres à chaque profil : p = le plus petit entre ${electreFmt(s.p_frac)} écart interquartile et la moitié de l'écart avec le profil voisin, q = p × ${electreFmt(s.q_frac / s.p_frac)}.`;
-    return `<h4>${electreEch(nom)}</h4>${electreEchelleHtml(d.pess, d.opt)}` +
+    return `<h4>${echapperHtml(nom)}</h4>${electreEchelleHtml(d.pess, d.opt)}` +
         `<div class="electre-verdict">${verdict}</div><div class="electre-fiabilite">${robustesse}</div>` +
-        `<h5>Relations de surclassement (a = ${electreEch(nom)}, λ = ${electreFmt(lam)})</h5>` +
+        `<h5>Relations de surclassement (a = ${echapperHtml(nom)}, λ = ${electreFmt(lam)})</h5>` +
         `<table class="electre-table electre-relations"><tr><th>Profil</th><th title="Crédibilité de « a est au moins aussi bonne que le profil »">σ(a, b)</th><th title="Crédibilité de « le profil est au moins aussi bon que a »">σ(b, a)</th><th>Relation</th></tr>${lignesProfils}</table>${retient}` +
         `<div class="electre-forces"><div><span class="electre-forces-titre electre-fort">▲ Critères ≥ ${electreNomB(1)}</span> ${puces(hauts, 'fort')}</div>` +
         `<div><span class="electre-forces-titre electre-faible">▼ Critères < ${electreNomB(0)}</span> ${puces(bas, 'faible')}</div></div>` +
         `<div class="electre-jauges"><div class="electre-petit">Position sur chaque critère : 1 case = sous ${electreNomB(0)}, 4 cases = à partir de ${electreNomB(2)}.</div>${jauges}</div>` +
         `<details class="electre-calcul"><summary>Voir le calcul critère par critère</summary>` +
         `<div class="electre-petit">Sous chaque profil : sa valeur, puis la concordance partielle c(a, b).</div>` +
-        `<div class="electre-table-defile"><table class="electre-table"><tr><th>Critère</th><th>Valeur</th>${profilCourt.map((n, h) => `<th title="${electreEch(n)}">${electreNomB(h)}</th>`).join('')}<th>Poids</th></tr>${lignesInd}</table></div>` +
-        `<table class="electre-table electre-seuils"><tr><th>Seuils q / p</th>${profilCourt.map((n, h) => `<th title="${electreEch(n)}">${electreNomB(h)}</th>`).join('')}</tr>${lignesSeuils}</table>` +
+        `<div class="electre-table-defile"><table class="electre-table"><tr><th>Critère</th><th>Valeur</th>${profilCourt.map((n, h) => `<th title="${echapperHtml(n)}">${electreNomB(h)}</th>`).join('')}<th>Poids</th></tr>${lignesInd}</table></div>` +
+        `<table class="electre-table electre-seuils"><tr><th>Seuils q / p</th>${profilCourt.map((n, h) => `<th title="${echapperHtml(n)}">${electreNomB(h)}</th>`).join('')}</tr>${lignesSeuils}</table>` +
         `<div class="electre-petit">${indice}${seuilsTexte}</div></details>`;
 }
 
@@ -473,7 +469,7 @@ function electreCommentHtml() {
     const cfg = electreCfg(), crit = electreParams.criteres, prm = electrePreparer(electreParams, electreOptions()), H = prm.H;
     const ref = electreRef(cfg), cal = ref.cal;
     const fmt = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 3 });
-    const lam = electreEtat.lambda, constants = mode0(cfg) === 'constants', s = cfg.seuils, rob = cfg.robustesse;
+    const lam = electreEtat.lambda, constants = electreModeSeuils(cfg) === 'constants', s = cfg.seuils, rob = cfg.robustesse;
     const poidsDim = {};
     crit.forEach((c, j) => { poidsDim[c.dimension] = (poidsDim[c.dimension] || 0) + prm.w[j]; });
     const nomsDim = { Opp: 'Opportunités', Cho: 'Choix', Vec: 'Vécu' };
@@ -481,24 +477,24 @@ function electreCommentHtml() {
     const jx = Math.max(0, crit.findIndex(c => c.cle === 'Opp4')), cx = crit[jx], hMed = Math.floor(H / 2);
     const qx = prm.q[hMed][jx], px = prm.p[hMed][jx], retard = (qx + px) / 2, cEx = electreConcordance(-retard, 0, qx, px);
     const calLam = cfg.modifiee ? null : (electreEtat.veto ? cal.resultats_veto : cal.resultats).find(r => Math.abs(r.lambda - lam) <= 0.025);
-    const violations = electreSeparation(prm, crit).map(v => `${electreEch(v.cle)} (${electreNomB(v.h)} et ${electreNomB(v.h + 1)})`);
+    const violations = electreSeparation(prm, crit).map(v => `${echapperHtml(v.cle)} (${electreNomB(v.h)} et ${electreNomB(v.h + 1)})`);
     const lignesDim = Object.entries(poidsDim).map(([d, x]) => {
         const w = crit.map((c, j) => ({ d: c.dimension, w: prm.w[j] })).filter(y => y.d === d).map(y => y.w), min = Math.min(...w), max = Math.max(...w);
         return `<tr><td>${d} · ${nomsDim[d] || d}</td><td>${electrePct(x, 1)}</td><td>${w.length}</td><td>${max - min < 5e-4 ? electrePct(min, 1) : `de ${electrePct(min, 1)} à ${electrePct(max, 1)}`}</td></tr>`;
     }).join('');
-    const schema = electreClasses().map((c, h) => `${h ? `<span class="electre-schema-b">${electreNomB(h - 1)}</span>` : ''}<span class="electre-schema-c electre-schema-c${h + 1}" style="background:${c.couleur}">${electreEch(c.court)}</span>`).join('');
+    const schema = electreClasses().map((c, h) => `${h ? `<span class="electre-schema-b">${electreNomB(h - 1)}</span>` : ''}<span class="electre-schema-c electre-schema-c${h + 1}" style="background:${c.couleur}">${echapperHtml(c.court)}</span>`).join('');
     return `<div class="electre-comment-tete"><h3>ELECTRE TRI : comment ça marche ?</h3><button type="button" class="electre-comment-fermer" id="electre-comment-fermer" aria-label="Fermer">×</button></div>` +
         `<p class="electre-encadre">ELECTRE TRI affecte chaque commune à l'une de ${H + 1} <strong>catégories ordonnées</strong>, de C₁ (la plus basse) à C₄ (la plus haute), en la comparant à ${H} <strong>profils limites</strong> b₁, b₂ et b₃. ` +
         `Contrairement à l'indice, la méthode n'est pas compensatoire : un critère très fort ne rattrape pas entièrement un critère très faible.</p>` +
         `<div class="electre-schema" role="img" aria-label="C₁ est sous b₁, C₂ entre b₁ et b₂, C₃ entre b₂ et b₃, C₄ au-dessus de b₃">${schema}</div>` +
-        `<p class="electre-petit">Réglages en cours : ${electreEch(cfg.libelle)}${cfg.modifiee ? ' <strong>(paramètres modifiés)</strong>' : ''}, λ = ${electreFmt(lam)}, veto ${electreEtat.veto ? 'activé' : 'désactivé'}. Tout se règle dans le panneau de gauche.</p>` +
+        `<p class="electre-petit">Réglages en cours : ${echapperHtml(cfg.libelle)}${cfg.modifiee ? ' <strong>(paramètres modifiés)</strong>' : ''}, λ = ${electreFmt(lam)}, veto ${electreEtat.veto ? 'activé' : 'désactivé'}. Tout se règle dans le panneau de gauche.</p>` +
 
         `<h4>1. Concordance : la commune atteint-elle le profil ?</h4>` +
         `<p>Sur chaque critère, on compare la commune <em>a</em> au profil <em>b</em>. La concordance partielle c(a, b) vaut :</p>` +
         `<ul><li><strong>1</strong> si le retard de la commune est inférieur à <strong>q</strong>, le seuil d'indifférence ;</li>` +
         `<li><strong>0</strong> si ce retard dépasse <strong>p</strong>, le seuil de préférence ;</li>` +
         `<li>entre les deux, une valeur proportionnelle : <span class="electre-formule">(p − retard) ÷ (p − q)</span>.</li></ul>` +
-        `<p class="electre-petit">Exemple : pour ${electreEch(cx.cle)} (${electreEch(cx.nom)}) face à b₂, q = ${fmt(qx)} et p = ${fmt(px)}. Une commune ${fmt(retard)} sous b₂ obtient c = ${electreFmt(cEx)}.</p>` +
+        `<p class="electre-petit">Exemple : pour ${echapperHtml(cx.cle)} (${echapperHtml(cx.nom)}) face à b₂, q = ${fmt(qx)} et p = ${fmt(px)}. Une commune ${fmt(retard)} sous b₂ obtient c = ${electreFmt(cEx)}.</p>` +
         `<p>La <strong>concordance globale</strong> additionne ces dix valeurs avec leurs poids : <span class="electre-formule">C(a, b) = Σ poids × c(a, b)</span>. ` +
         `Poids actuels : ${Object.entries(poidsDim).map(([d, x]) => `${nomsDim[d] || d} <strong>${electrePct(x, 1)}</strong>`).join(', ')}.</p>` +
 
@@ -521,7 +517,7 @@ function electreCommentHtml() {
         `La robustesse est la part des tirages qui donnent la catégorie pessimiste la plus fréquente. Elle ne dépend donc pas de vos réglages de λ, q et p.</p>` +
 
         `<h4>6. Valeurs en vigueur</h4>` +
-        `<p class="electre-petit">Profils d'origine : ${electreEch((electreParams.configurations[electreEtat.configuration].noms_profils || profilNom0({})).join(', '))}, calculés sur les ${cal.communes.toLocaleString('fr-FR')} ${ref.population}.</p>` +
+        `<p class="electre-petit">Profils d'origine : ${echapperHtml((electreConfigOrigine().noms_profils || ['Q1 national', 'Médiane nationale', 'Q3 national']).join(', '))}, calculés sur les ${cal.communes.toLocaleString('fr-FR')} ${ref.population}.</p>` +
         `<table class="electre-table electre-provenance electre-valeurs"><tr><th>Dimension</th><th>Poids</th><th>Critères</th><th>Poids de chaque critère</th></tr>${lignesDim}</table>` +
         `<p class="electre-petit">Seuils, en part de l'écart interquartile de chaque critère : q = ${electreFmt(s.q_frac)}, p = ${electreFmt(s.p_frac)}, v = ${electreFmt(s.v_frac)}${constants ? '' : ' (q et p réduits pour les profils trop proches)'}. Les valeurs de b₁, b₂ et b₃ pour chaque critère sont dans le panneau de gauche.</p>` +
         `<ul>${cfg.lambda_provisoire ? `<li>La valeur de λ par défaut (${electreFmt(cfg.lambda.defaut)}) est <strong>provisoire</strong> : aucune ne laisse à la fois 5 % des communes dans chaque catégorie et moins de 25 % d'incomparables.</li>`
@@ -564,7 +560,11 @@ function electreSelectionner(nom) {
 }
 
 // Appelé par script.js quand les indicateurs ou p_k changent (curseurs du panneau commune)
-function electreRafraichir() { if (electreInitialise) electreRedessiner(true); }
+// (onglet fermé : le calcul, long, attend sa réouverture)
+function electreRafraichir() {
+    if (!electreInitialise) return;
+    if (document.body.classList.contains('mode-electre')) electreRedessiner(true); else electreEtat.perime = true;
+}
 
 function electreMajLambda(valeur) {
     electreEtat.lambda = valeur;
@@ -615,12 +615,12 @@ function electreRemplirParametres() {
     const zonePoids = document.getElementById('electre-poids'), zoneProfils = document.getElementById('electre-profils');
     if (!zonePoids || !zoneProfils) return;
     const crit = electreParams.criteres, dims = [...new Set(crit.map(c => c.dimension))];
-    zonePoids.innerHTML = dims.map(d => `<div class="electre-param-ligne electre-param-dim"><label for="electre-poids-${d}">${electreEch(ELECTRE_DIMENSIONS[d] || d)}</label>` +
+    zonePoids.innerHTML = dims.map(d => `<div class="electre-param-ligne electre-param-dim"><label for="electre-poids-${d}">${echapperHtml(ELECTRE_DIMENSIONS[d] || d)}</label>` +
         `<input type="range" id="electre-poids-${d}" data-dimension="${d}" min="0" max="100" step="1"><output data-part-dimension="${d}"></output></div>`).join('') +
-        `<details class="electre-param-plus"><summary>Poids de chaque critère</summary>${crit.map(c => `<div class="electre-param-ligne"><label for="electre-poids-${c.cle}">${electreEch(c.cle)} · ${electreEch(c.nom)}</label>` +
+        `<details class="electre-param-plus"><summary>Poids de chaque critère</summary>${crit.map(c => `<div class="electre-param-ligne"><label for="electre-poids-${c.cle}">${echapperHtml(c.cle)} · ${echapperHtml(c.nom)}</label>` +
             `<input type="number" id="electre-poids-${c.cle}" data-critere="${c.cle}" min="0" max="100" step="any"><output data-part-critere="${c.cle}"></output></div>`).join('')}</details>`;
-    zoneProfils.innerHTML = `<table class="electre-table electre-param-profils"><tr><th>Critère</th>${[0, 1, 2].map(h => `<th>${electreNomB(h)}</th>`).join('')}</tr>${crit.map(c => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td>` +
-        `${[0, 1, 2].map(h => `<td><input type="number" step="any" data-profil="${c.cle}" data-h="${h}" aria-label="${electreEch(c.nom)}, ${electreNomB(h)}"></td>`).join('')}</tr>`).join('')}</table>`;
+    zoneProfils.innerHTML = `<table class="electre-table electre-param-profils"><tr><th>Critère</th>${[0, 1, 2].map(h => `<th>${electreNomB(h)}</th>`).join('')}</tr>${crit.map(c => `<tr><td>${echapperHtml(c.cle)} · ${echapperHtml(c.nom)}</td>` +
+        `${[0, 1, 2].map(h => `<td><input type="number" step="any" data-profil="${c.cle}" data-h="${h}" aria-label="${echapperHtml(c.nom)}, ${electreNomB(h)}"></td>`).join('')}</tr>`).join('')}</table>`;
     electreMajParametres();
 }
 
@@ -747,7 +747,11 @@ function electreChoisirReferentiel(nom) {
 
 async function initialiserOngletElectre() {
     if (electreEnCours) return;
-    if (electreInitialise) { setTimeout(() => { electreCarte.invalidateSize(); }, 100); return; }
+    if (electreInitialise) {
+        if (electreEtat.perime) { electreEtat.perime = false; electreRedessiner(true); }
+        setTimeout(() => { electreCarte.invalidateSize(); }, 100);
+        return;
+    }
     if (typeof communeJson === 'undefined' || !communeJson || !communeJson.features || typeof indicateursCommune === 'undefined' || !Object.keys(indicateursCommune).length) {          // appli pas encore chargée : on réessaie
         setTimeout(() => { if (document.getElementById('electretab').classList.contains('active')) initialiserOngletElectre(); }, 400);
         return;
@@ -769,7 +773,7 @@ async function initialiserOngletElectre() {
     const choix = document.getElementById('electre-config');
     const refs = electreParams.referentiels || {};
     const libelleOption = c => (c.referentiel && refs[c.referentiel] ? `${refs[c.referentiel].libelle[0].toUpperCase()}${refs[c.referentiel].libelle.slice(1)} : ${c.libelle}` : c.libelle);
-    choix.innerHTML = Object.entries(electreParams.configurations).map(([cle, c]) => `<option value="${electreEch(cle)}" title="${electreEch(c.description)}">${electreEch(libelleOption(c))}</option>`).join('');
+    choix.innerHTML = Object.entries(electreParams.configurations).map(([cle, c]) => `<option value="${echapperHtml(cle)}" title="${echapperHtml(c.description)}">${echapperHtml(libelleOption(c))}</option>`).join('');
     choix.value = electreParams.configuration_defaut;
     electreChoisirConfiguration(electreParams.configuration_defaut);
     // zoomDelta 0,5 : avec 0,1, chaque clic sur + ou - ne bougeait que d'un dixième de niveau et les clics pendant l'animation étaient perdus (on croyait ne plus pouvoir dézoomer) ;

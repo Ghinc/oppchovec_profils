@@ -11,7 +11,6 @@
 
 const EPCI_INDICATEURS = ['Opp1', 'Opp2', 'Opp3', 'Opp4', 'Cho1', 'Cho2', 'Vec1', 'Vec2', 'Vec3', 'Vec4'];
 const EPCI_VARIABLES = { oppchovec: 'Indice OppChoVec', opp: 'Opportunités (Opp)', cho: 'Choix (Cho)', vec: 'Vécu (Vec)' };
-const EPCI_CHAMP_SCORE = { oppchovec: 'OppChoVec', opp: 'Score_Opp', cho: 'Score_Cho', vec: 'Score_Vec' };
 
 let epciDonnees = null;            // epci_agregation.json
 let epciContours = null;           // epci_corse.geojson
@@ -96,7 +95,6 @@ function epciClasse(valeur, seuils) {
 // ---------- Affichage ----------
 
 const epciFmt = (x, d = 2) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const epciEch = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const epciProrata = () => document.getElementById('epci-prorata').checked;
 const epciMethode = () => (epciProrata() ? 'prorata' : 'simple');
 
@@ -115,18 +113,17 @@ function epciStyleCommune(nom) {
     return { fill: true, fillColor: '#ffffff', fillOpacity: 0, color: choisie ? '#0b3d91' : '#666', weight: choisie ? 3 : dansEpci ? 0.9 : 0.4, interactive: true };
 }
 
-function epciNom(siren) { return epciDonnees.epci.find(e => e.siren === siren).nom; }
 
 function epciInfobulle(siren) {
     const e = epciDonnees.epci.find(x => x.siren === siren);
     const r = epciResultats[epciMethode()][siren];
-    return `<strong>${epciEch(e.nom)}</strong><br>${EPCI_VARIABLES[epciVariable]} : <strong>${epciFmt(r[epciVariable])}</strong><br>${e.nb_communes} communes · ${epciFmt(e.population_2023, 0)} habitants`;
+    return `<strong>${echapperHtml(e.nom)}</strong><br>${EPCI_VARIABLES[epciVariable]} : <strong>${epciFmt(r[epciVariable])}</strong><br>${e.nb_communes} communes · ${epciFmt(e.population_2023, 0)} habitants`;
 }
 
 function epciInfobulleCommune(nom) {
     const e = epciDonnees.epci.find(x => x.siren === epciDe[nom]);
     const r = epciResultats[epciMethode()][e.siren];
-    return `<strong>${epciEch(nom)}</strong> · ${epciFmt(e.communes[nom].pop.Cho2, 0)} hab.<br>${epciEch(e.nom)} : ${EPCI_VARIABLES[epciVariable]} <strong>${epciFmt(r[epciVariable])}</strong>`;
+    return `<strong>${echapperHtml(nom)}</strong> · ${epciFmt(e.communes[nom].pop.Cho2, 0)} hab.<br>${echapperHtml(e.nom)} : ${EPCI_VARIABLES[epciVariable]} <strong>${epciFmt(r[epciVariable])}</strong>`;
 }
 
 function epciLegende() {
@@ -144,7 +141,7 @@ function epciTableau() {
     const lignes = epciDonnees.epci.map(e => ({ e, v: epciResultats[m][e.siren][epciVariable], w: epciResultats[autre][e.siren][epciVariable] })).sort((a, b) => b.v - a.v);
     document.getElementById('epci-tableau').innerHTML =
         `<table class="epci-table"><tr><th>EPCI</th><th>Communes</th><th>Habitants</th><th>${m === 'prorata' ? 'Pro rata' : 'Simple'}</th><th title="Résultat avec l'autre méthode">${m === 'prorata' ? 'Simple' : 'Pro rata'}</th></tr>` +
-        lignes.map(({ e, v, w }) => `<tr class="epci-ligne${e.siren === epciSelection ? ' selectionne' : ''}" data-siren="${e.siren}" tabindex="0"><td>${epciEch(e.nom)}</td><td>${e.nb_communes}</td><td>${epciFmt(e.population_2023, 0)}</td><td><strong>${epciFmt(v)}</strong></td><td class="epci-autre">${epciFmt(w)}</td></tr>`).join('') +
+        lignes.map(({ e, v, w }) => `<tr class="epci-ligne${e.siren === epciSelection ? ' selectionne' : ''}" data-siren="${e.siren}" tabindex="0"><td>${echapperHtml(e.nom)}</td><td>${e.nb_communes}</td><td>${epciFmt(e.population_2023, 0)}</td><td><strong>${epciFmt(v)}</strong></td><td class="epci-autre">${epciFmt(w)}</td></tr>`).join('') +
         `</table>`;
 }
 
@@ -162,8 +159,8 @@ function epciCommuneHtml(e, nom) {
         return `<tr><td>${k}</td><td><strong>${epciFmt(val, dec)}</strong></td><td>${epciFmt(a, dec)} ${fleche(val, a)}</td><td>${epciFmt(b, dec)} ${fleche(val, b)}</td><td>${pct(epciPoids(e, k, true)[nom])}</td><td>${pct(epciPoids(e, k, false)[nom])}</td></tr>`;
     }).join('');
     const poidsPop = epciPoids(e, 'Cho2', true)[nom];
-    return `<div class="epci-commune"><h4>Commune : ${epciEch(nom)}</h4>` +
-        `<div class="epci-petit">${epciFmt(e.communes[nom].pop.Cho2, 0)} habitants (${epciDonnees.millesimes.Cho2}), soit <strong>${pct(poidsPop)}</strong> de la population de ${epciEch(e.nom)} : en pro rata elle pèse ce poids dans chaque moyenne, contre ${pct(1 / e.nb_communes)} en moyenne simple (1 commune sur ${e.nb_communes}).</div>` +
+    return `<div class="epci-commune"><h4>Commune : ${echapperHtml(nom)}</h4>` +
+        `<div class="epci-petit">${epciFmt(e.communes[nom].pop.Cho2, 0)} habitants (${epciDonnees.millesimes.Cho2}), soit <strong>${pct(poidsPop)}</strong> de la population de ${echapperHtml(e.nom)} : en pro rata elle pèse ce poids dans chaque moyenne, contre ${pct(1 / e.nb_communes)} en moyenne simple (1 commune sur ${e.nb_communes}).</div>` +
         `<table class="epci-table"><tr><th>Scores (0-10)</th><th>Commune</th><th>EPCI pro rata</th><th>EPCI simple</th></tr>${scores}</table>` +
         `<table class="epci-table"><tr><th>Indicateurs</th><th>Commune</th><th>EPCI pro rata</th><th>EPCI simple</th><th>Poids pro rata</th><th>Poids simple</th></tr>${lignes}</table>` +
         `<div class="epci-petit">▲ ▼ : la commune est au-dessus ou en dessous de la valeur de l'EPCI. Le poids pro rata est la part de la population de l'EPCI, au millésime de l'indicateur. Les valeurs de la commune sont celles de l'appli (curseurs compris).</div></div>`;
@@ -184,16 +181,16 @@ function epciFicheHtml(e, commune) {
     }).join('');
     const approches = EPCI_INDICATEURS.filter(k => epciDonnees.millesime_approche[k]).map(k => `${k} : ${epciDonnees.millesime_approche[k]}`).join(' ; ');
     const mill = epciDonnees.millesimes.Cho2;
-    const communes = Object.entries(e.communes).sort((a, b) => b[1].pop.Cho2 - a[1].pop.Cho2).map(([nom, c]) => `<a href="#" class="epci-lien-commune" data-commune="${epciEch(nom)}">${epciEch(nom)}</a> (${epciFmt(c.pop.Cho2, 0)})`).join(', ');
+    const communes = Object.entries(e.communes).sort((a, b) => b[1].pop.Cho2 - a[1].pop.Cho2).map(([nom, c]) => `<a href="#" class="epci-lien-commune" data-commune="${echapperHtml(nom)}">${echapperHtml(nom)}</a> (${epciFmt(c.pop.Cho2, 0)})`).join(', ');
     const explication = prorata
         ? "Chaque indicateur de l'EPCI est la moyenne de ses communes <strong>pondérée par leur nombre d'habitants</strong> : une grande commune pèse plus."
         : "Chaque indicateur de l'EPCI est la <strong>moyenne simple</strong> de ses communes : chaque commune compte pour 1, quelle que soit sa taille.";
     const simulation = epciSurcharges[e.siren] ? '<div class="epci-simulation">Simulation : des indicateurs de cet EPCI ont été modifiés à la main ; les scores ci-dessous en tiennent compte. « Réinitialiser » rétablit les valeurs calculées.</div>' : '';
-    return (commune && e.communes[commune] ? epciCommuneHtml(e, commune) : '') + simulation + `<h4>${epciEch(e.nom)}</h4><div class="epci-petit">${e.nature} · fiscalité ${e.fiscalite} · ${e.nb_communes} communes · ${epciFmt(e.population_2023, 0)} habitants (${mill})</div>` +
+    return (commune && e.communes[commune] ? epciCommuneHtml(e, commune) : '') + simulation + `<h4>${echapperHtml(e.nom)}</h4><div class="epci-petit">${e.nature} · fiscalité ${e.fiscalite} · ${e.nb_communes} communes · ${epciFmt(e.population_2023, 0)} habitants (${mill})</div>` +
         `<div class="epci-petit">${explication}</div>` +
         `<table class="epci-table"><tr><th>Scores de l'EPCI (sur 10)</th><th>${methode}</th></tr>${scores}</table>` +
         `<table class="epci-table"><tr><th>Indicateurs de l'EPCI</th><th>${methode}</th>${prorata ? '<th>Année de la population pour la pondération</th>' : ''}</tr>${indicateurs}</table>` +
-        (prorata && approches ? `<div class="epci-petit">* source plus récente que les populations publiées : la population ${mill} est utilisée pour pondérer (${epciEch(approches)}).</div>` : '') +
+        (prorata && approches ? `<div class="epci-petit">* source plus récente que les populations publiées : la population ${mill} est utilisée pour pondérer (${echapperHtml(approches)}).</div>` : '') +
         `<div class="epci-petit"><strong>Communes</strong> (habitants ${mill}) : ${communes}</div>`;
 }
 
@@ -369,11 +366,11 @@ function epciComparaisonHtml(a, b, ra, rb, libelleMethode, simules = []) {
     const scores = Object.entries(EPCI_VARIABLES).map(([k, lib]) => ligne(lib, ra[k], rb[k], k)).join('');
     const indicateurs = EPCI_INDICATEURS.map(k => {
         const ind = 'Indicateur_' + k, t = titre(k), x = ra.agregats[ind], y = rb.agregats[ind];
-        return `<tr class="${typeof classeDimension === 'function' ? classeDimension(k).trim() : ''}"><td${t ? ` title="${epciEch(t[1])}"` : ''}>${k}${t ? ' — ' + epciEch(t[0]) : ''}</td><td>${gras(epciValeurTexte(ind, x), x, y)}</td><td>${gras(epciValeurTexte(ind, y), y, x)}</td><td class="epci-ecart">${epciEcartIndicateur(ind, x, y)}</td></tr>`;
+        return `<tr class="${typeof classeDimension === 'function' ? classeDimension(k).trim() : ''}"><td${t ? ` title="${echapperHtml(t[1])}"` : ''}>${k}${t ? ' — ' + echapperHtml(t[0]) : ''}</td><td>${gras(epciValeurTexte(ind, x), x, y)}</td><td>${gras(epciValeurTexte(ind, y), y, x)}</td><td class="epci-ecart">${epciEcartIndicateur(ind, x, y)}</td></tr>`;
     }).join('');
-    const simulation = simules.length ? `<div class="epci-simulation">Simulation : des indicateurs de ${simules.map(epciEch).join(' et de ')} ont été modifiés à la main ; le tableau en tient compte.</div>` : '';
-    return `<div class="epci-comparaison"><h4>Comparaison entre <strong>${epciEch(a.nom)}</strong> et <strong>${epciEch(b.nom)}</strong></h4>${simulation}` +
-        `<table class="epci-table epci-table-comparaison"><tr><th>Indicateur</th><th>${epciEch(a.nom)}</th><th>${epciEch(b.nom)}</th><th title="Premier EPCI moins second">Écart</th></tr>` +
+    const simulation = simules.length ? `<div class="epci-simulation">Simulation : des indicateurs de ${simules.map(echapperHtml).join(' et de ')} ont été modifiés à la main ; le tableau en tient compte.</div>` : '';
+    return `<div class="epci-comparaison"><h4>Comparaison entre <strong>${echapperHtml(a.nom)}</strong> et <strong>${echapperHtml(b.nom)}</strong></h4>${simulation}` +
+        `<table class="epci-table epci-table-comparaison"><tr><th>Indicateur</th><th>${echapperHtml(a.nom)}</th><th>${echapperHtml(b.nom)}</th><th title="Premier EPCI moins second">Écart</th></tr>` +
         `<tr><td>Communes</td><td>${a.nb_communes}</td><td>${b.nb_communes}</td><td class="epci-ecart">${epciEcartTexte(a.nb_communes, b.nb_communes, 0)}</td></tr>` +
         `<tr><td>Habitants${epciDonnees && epciDonnees.millesimes ? ' (' + epciDonnees.millesimes.Cho2 + ')' : ''}</td><td>${epciFmt(a.population_2023, 0)}</td><td>${epciFmt(b.population_2023, 0)}</td><td class="epci-ecart">${epciEcartTexte(a.population_2023, b.population_2023, 0)}</td></tr>` +
         `<tr><th colspan="4">Scores (0-10)</th></tr>${scores}<tr><th colspan="4">Indicateurs (0-100, valeur réelle en petit)</th></tr>${indicateurs}</table>` +
@@ -386,7 +383,7 @@ function epciComparerHtml(e) {
     let html = `<div class="epci-comparer" data-siren="${e.siren}">`;
     {
         const options = epciDonnees.epci.filter(x => x.siren !== e.siren).sort((p, q) => p.nom.localeCompare(q.nom, 'fr'))
-            .map(x => `<option value="${x.siren}"${x.siren === choix ? ' selected' : ''}>${epciEch(x.nom)}</option>`).join('');
+            .map(x => `<option value="${x.siren}"${x.siren === choix ? ' selected' : ''}>${echapperHtml(x.nom)}</option>`).join('');
         html += `<div class="epci-comparer-choix"><strong>Sélection de l'EPCI à comparer</strong><select class="epci-comparer-select" aria-label="EPCI à comparer"><option value="">-- Sélectionner un EPCI --</option>${options}</select>` +
             `<button type="button" class="epci-valider-comparaison">Valider la comparaison</button><div class="epci-petit epci-comparer-erreur" hidden>Veuillez sélectionner un EPCI pour la comparaison.</div></div>`;
         const autre = choix ? epciDonnees.epci.find(x => x.siren === choix) : null;
@@ -421,7 +418,7 @@ function epciDetailCalculHtml(e) {
         const communes = Object.entries(e.communes)
             .map(([nom, c]) => ({ nom, hab: c.pop[k], w: poids[nom], v: Number(indicateursCommune[nom] && indicateursCommune[nom][ind]) }))
             .filter(l => isFinite(l.v)).sort((a, b2) => b2.w - a.w);
-        const rows = communes.map(l => `<tr><td>${epciEch(l.nom)}</td><td>${prorata ? epciFmt(l.hab, 0) + ' hab.' : ''}</td><td>${epciFmt(100 * l.w, 1)} %</td><td>${formaterValeur(meta, l.v)}</td></tr>`).join('');
+        const rows = communes.map(l => `<tr><td>${echapperHtml(l.nom)}</td><td>${prorata ? epciFmt(l.hab, 0) + ' hab.' : ''}</td><td>${epciFmt(100 * l.w, 1)} %</td><td>${formaterValeur(meta, l.v)}</td></tr>`).join('');
         const formule = prorata
             ? `Moyenne des valeurs des communes pondérée par leur population de ${epciDonnees.millesimes[k]} : somme de (population × valeur) ÷ somme des populations.`
             : 'Moyenne simple des valeurs des communes : chaque commune compte pour 1 (somme des valeurs ÷ nombre de communes).';
@@ -492,10 +489,6 @@ function epciRecalculerAvecMessage(siren, texte) {
 }
 
 const EPCI_ONGLETS_NON_DISPONIBLES = {       // analyses qui reposent sur des données communales (l'Évolution a sa version EPCI : evolution.js)
-    lisatab: 'L\'autocorrélation spatiale (LISA) est calculée par commune.',
-    cahtab: 'La classification (CAH) est calculée par commune.',
-    entreprisestab: 'La densité entrepreneuriale est une donnée communale.',
-    correlationtab: 'Les corrélations s\'appuient sur des données communales (densité d\'entreprises, enquête de bien-être).',
     electretab: 'ELECTRE TRI classe les communes ; la règle pour agréger ces classes à l\'EPCI reste à décider.',
 };
 

@@ -358,9 +358,6 @@ function evolutionComposantes(donnees, commune, cle) {
 
 // ---------- Affichage ----------
 
-function evolutionEchapper(s) {
-    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 const evolutionPartQpv = v => v > 0 && v < 1 ? -100 * Math.log(v) : 0;   // Cho1 = exp(− part) : part de la population en quartier prioritaire, en %
 const evolutionFmt = (x, d = 2) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -387,7 +384,7 @@ function evolutionInfobulle(type, nom) {
     const [a0, a1] = d.annees;
     const v0 = evolutionValeur(d, nom, a0, evolutionVariable), v1 = evolutionValeur(d, nom, a1, evolutionVariable);
     const hab = evolutionHabitants(d, nom);
-    const base = `<strong>${evolutionEchapper(nom)}</strong> · ${evolutionFmt(hab, 0)} hab.${hab < EVOLUTION_SEUIL_FIABLE ? ' <em>(évolution peu fiable)</em>' : ''}<br>${a0} : ${evolutionFmt(v0)} · ${a1} : ${evolutionFmt(v1)}`;
+    const base = `<strong>${echapperHtml(nom)}</strong> · ${evolutionFmt(hab, 0)} hab.${hab < EVOLUTION_SEUIL_FIABLE ? ' <em>(évolution peu fiable)</em>' : ''}<br>${a0} : ${evolutionFmt(v0)} · ${a1} : ${evolutionFmt(v1)}`;
     return type === 'variation' ? `${base}<br>Évolution : ${v1 - v0 >= 0 ? '+' : ''}${evolutionFmt(v1 - v0)}` : base;
 }
 
@@ -451,7 +448,7 @@ const EVOLUTION_SOURCES_COURT = {
 };
 
 function evolutionBadge(texte) {
-    const t = evolutionEchapper(texte);
+    const t = echapperHtml(texte);
     return `<span class="evolution-src" tabindex="0" role="note" aria-label="${t}" data-src="${t}">?</span>`;
 }
 
@@ -539,7 +536,7 @@ function evolutionResumeHtml() {
     const epci = evolutionEstEpci();
     const r = evolutionResume(d, evolutionVariable, epci ? 0 : EVOLUTION_SEUIL_FIABLE);
     const [a0, a1] = d.annees;
-    const ligne = e => `${evolutionEchapper(e.commune)} (${e.variation >= 0 ? '+' : ''}${evolutionFmt(e.variation)})`;
+    const ligne = e => `${echapperHtml(e.commune)} (${e.variation >= 0 ? '+' : ''}${evolutionFmt(e.variation)})`;
     document.getElementById('evolution-resume').innerHTML =
         `<div><strong>${EVOLUTION_VARIABLES[evolutionVariable]}</strong> : moyenne ${a0} <strong>${evolutionFmt(r.moyenne0)}</strong> → ${a1} <strong>${evolutionFmt(r.moyenne1)}</strong> ` +
         `(${r.variationMoyenne >= 0 ? '+' : ''}${evolutionFmt(r.variationMoyenne)}).</div>` +
@@ -577,7 +574,7 @@ function evolutionCourbesSvg(courbes) {
     for (let i = 1; i < fin.length; i++) if (fin[i].y - fin[i - 1].y < 13) fin[i].y = fin[i - 1].y + 13;
     for (const e of fin) svg += `<text x="${W - D + 8}" y="${e.y + 4}" font-size="12" font-weight="600" fill="${e.c.couleur}">${e.c.libelle} ${evolutionFmt(e.c.corse[e.c.corse.length - 1].valeur, 1)}</text>`;
     const decrit = courbes.map(c => `${c.libelle} : ${c.corse.map(p => `${p.annee} ${evolutionFmt(p.valeur, 1)}`).join(', ')}`).join(' ; ');
-    return `<svg class="evolution-courbes" viewBox="0 0 ${W} ${H}" role="img" aria-label="Moyennes de l'indice et des dimensions, ${evolutionEchapper(decrit)}"><title>Moyennes en Corse (score 0-10) : ${evolutionEchapper(decrit)}</title>${svg}</svg>`;
+    return `<svg class="evolution-courbes" viewBox="0 0 ${W} ${H}" role="img" aria-label="Moyennes de l'indice et des dimensions, ${echapperHtml(decrit)}"><title>Moyennes en Corse (score 0-10) : ${echapperHtml(decrit)}</title>${svg}</svg>`;
 }
 
 function evolutionGlobalHtml() {
@@ -594,14 +591,14 @@ function evolutionGlobalHtml() {
     const ligneIndicateur = r => {
         const [dec, unite] = EVOLUTION_FORMAT_INDICATEURS[r.cle];
         const uniteVar = unite === ' %' ? ' pt' : unite;
-        return `<tr><td class="evolution-global-indic" title="${evolutionEchapper(EVOLUTION_NOMS_INDICATEURS[r.cle])}">${evolutionEchapper(EVOLUTION_NOMS_COURTS[r.cle])}</td><td>${f(r.echelle[0], dec)} – ${f(r.echelle[1], dec)}${unite}</td>` +
+        return `<tr><td class="evolution-global-indic" title="${echapperHtml(EVOLUTION_NOMS_INDICATEURS[r.cle])}">${echapperHtml(EVOLUTION_NOMS_COURTS[r.cle])}</td><td>${f(r.echelle[0], dec)} – ${f(r.echelle[1], dec)}${unite}</td>` +
             `<td>${f(r.moyenne0, dec)}${unite}</td><td>${f(r.moyenne1, dec)}${unite}</td>` +
             `<td>${evolutionFleche(r.variation, dec)} ${sg(r.variation, dec)}${uniteVar}${Number.isFinite(r.variationRelative) ? ` <span class="evolution-petit">(${sg(r.variationRelative, 1)} %)</span>` : ''}</td>` +
             `<td>${effectifs(r)}</td><td>${sg(r.contribution, 3)}</td><td>${f(r.dispersion, 1)}</td><td>${lien(r.lien)}</td></tr>`;
     };
     let lignes = ligneScore(v.indice, '<strong>Indice OppChoVec</strong>', true);
     for (const dim of v.dimensions) {
-        lignes += ligneScore(dim, `<strong>${evolutionEchapper(EVOLUTION_VARIABLES[dim.cle])}</strong>`, true) + v.indicateurs.filter(r => r.dimension === dim.cle).map(ligneIndicateur).join('');
+        lignes += ligneScore(dim, `<strong>${echapperHtml(EVOLUTION_VARIABLES[dim.cle])}</strong>`, true) + v.indicateurs.filter(r => r.dimension === dim.cle).map(ligneIndicateur).join('');
     }
     const courbes = evolutionCourbes(d, evolutionSelection, evolutionGlobalPondere);
     const unite = courbes[0].nomUnite;
@@ -615,7 +612,7 @@ function evolutionGlobalHtml() {
         `<th title="Écart-type, entre communes, des valeurs de ${a1} ramenées de 0 à 100 sur l'échelle de la variable : plus il est grand, plus la variable distingue les communes">Dispersion</th>` +
         `<th title="Lien avec l'indice : corrélation, entre communes, entre la variation de la variable et celle de l'indice (1 : les communes où elle monte le plus sont celles où l'indice monte le plus)">Lien indice</th></tr></thead><tbody>${lignes}</tbody></table>` +
         `<h4 class="evolution-global-titre">Courbes (score 0-10)</h4>${evolutionCourbesSvg(courbes)}` +
-        `<div class="evolution-petit">Trait plein : moyenne de la Corse${unite ? ` ; pointillé : ${evolutionEchapper(unite)}` : ' ; cliquez sur une commune pour afficher aussi la sienne en pointillé'}. ` +
+        `<div class="evolution-petit">Trait plein : moyenne de la Corse${unite ? ` ; pointillé : ${echapperHtml(unite)}` : ' ; cliquez sur une commune pour afficher aussi la sienne en pointillé'}. ` +
         `La série compte ${d.annees.length} dates (${d.annees.join(', ')}) : les courbes s'allongent d'elles-mêmes quand des années sont ajoutées.</div>` +
         `<div class="evolution-petit"><strong>Échelle</strong> : bornes min-max utilisées pour ramener chaque indicateur de 0 à 100. <strong>Contribution</strong> : points du score de la dimension (0-10) apportés par la variation moyenne de l'indicateur. ` +
         `<strong>Dispersion</strong> (variable <em>discriminante</em>) : écart-type entre communes des valeurs de ${a1}, en % de l'échelle (scores : en % de 0-10). ` +
@@ -720,8 +717,8 @@ function evolutionIndicateurEpciHtml(cle, nomEpci) {
     const pct = x => evolutionFmt(100 * x, 1) + ' %';
     const classement = [...noms].sort((x, y) => hab[a1][y] - hab[a1][x]);
     const lignes = classement.map(n => prorata
-        ? `<tr><td>${evolutionEchapper(n)}</td><td>${f(hab[a0][n], 0)}</td><td>${pct(poids(a0, n))}</td><td>${f(val(a0, n))}</td><td>${f(hab[a1][n], 0)}</td><td>${pct(poids(a1, n))}</td><td>${f(val(a1, n))}</td><td>${evolutionSigne(val(a1, n) - val(a0, n), dec)}</td></tr>`
-        : `<tr><td>${evolutionEchapper(n)}</td><td>${pct(poids(a0, n))}</td><td>${f(val(a0, n))}</td><td>${f(val(a1, n))}</td><td>${evolutionSigne(val(a1, n) - val(a0, n), dec)}</td></tr>`).join('');
+        ? `<tr><td>${echapperHtml(n)}</td><td>${f(hab[a0][n], 0)}</td><td>${pct(poids(a0, n))}</td><td>${f(val(a0, n))}</td><td>${f(hab[a1][n], 0)}</td><td>${pct(poids(a1, n))}</td><td>${f(val(a1, n))}</td><td>${evolutionSigne(val(a1, n) - val(a0, n), dec)}</td></tr>`
+        : `<tr><td>${echapperHtml(n)}</td><td>${pct(poids(a0, n))}</td><td>${f(val(a0, n))}</td><td>${f(val(a1, n))}</td><td>${evolutionSigne(val(a1, n) - val(a0, n), dec)}</td></tr>`).join('');
     const entete = prorata
         ? `<tr><th>Commune</th><th>Habitants ${a0}</th><th>Poids ${a0}</th><th>${a0}</th><th>Habitants ${a1}</th><th>Poids ${a1}</th><th>${a1}</th><th>Écart</th></tr>`
         : `<tr><th>Commune</th><th>Poids</th><th>${a0}</th><th>${a1}</th><th>Écart</th></tr>`;
@@ -745,7 +742,7 @@ function evolutionCommunesMembresHtml(nomEpci) {
     const e = epciDonnees.epci.find(x => x.nom === nomEpci), base = evolutionDonneesCommunes();
     if (!e) return '';
     const liste = Object.keys(e.communes).filter(n => base.communes[n]).map(n => ({ n, hab: evolutionHabitants(base, n), dv: evolutionVariation(base, n, 'OppChoVec') })).sort((a, b) => b.hab - a.hab)
-        .map(x => `${evolutionEchapper(x.n)} (${evolutionFmt(x.hab, 0)} hab. ; ${x.dv >= 0 ? '+' : ''}${evolutionFmt(x.dv)})`).join(', ');
+        .map(x => `${echapperHtml(x.n)} (${evolutionFmt(x.hab, 0)} hab. ; ${x.dv >= 0 ? '+' : ''}${evolutionFmt(x.dv)})`).join(', ');
     return `<div class="evolution-petit"><strong>Communes</strong> (habitants ${base.annees[base.annees.length - 1]} ; évolution de l'indice) : ${liste}</div>`;
 }
 
@@ -774,7 +771,7 @@ function evolutionFicheContenu(nom) {
     const hab = evolutionHabitants(d, nom);
     const alerte = !epci && hab < EVOLUTION_SEUIL_FIABLE
         ? `<div class="evolution-alerte">⚠ Commune de ${evolutionFmt(hab, 0)} habitants : les évolutions sont très sensibles au hasard du recensement (quelques personnes de plus ou de moins suffisent). À lire avec prudence.</div>` : '';
-    return `<h4>${evolutionEchapper(nom)}</h4>${alerte}` +
+    return `<h4>${echapperHtml(nom)}</h4>${alerte}` +
         `<table class="evolution-table"><tr><th>Scores (0-10)</th><th>${a0}</th><th>${a1}</th><th>Évolution</th></tr>${scores}` +
         `<tr><th>Indicateurs bruts</th><th>${a0}</th><th>${a1}</th><th>Évolution</th></tr>${lignes}</table>` +
         `<div class="evolution-petit">${epci ? 'Cliquez sur un score ou sur un indicateur pour voir le détail du calcul ; les indicateurs de l\'EPCI sont des moyennes de ceux des communes.' : 'Cliquez sur un score ou sur un indicateur pour voir le détail du calcul et ce qui l\'a fait monter ou baisser.'}</div>` +
@@ -817,7 +814,7 @@ function evolutionRemplirListe() {
     const epci = evolutionEstEpci();
     const noms = Object.keys(evolutionDonnees.communes).sort((a, b) => a.localeCompare(b, 'fr'));
     liste.innerHTML = `<option value="">— choisir ${epci ? 'un EPCI' : 'une commune'} —</option>` +
-        noms.map(n => `<option value="${evolutionEchapper(n)}">${evolutionEchapper(n)}</option>`).join('');
+        noms.map(n => `<option value="${echapperHtml(n)}">${echapperHtml(n)}</option>`).join('');
     liste.value = evolutionSelection && evolutionDonnees.communes[evolutionSelection] ? evolutionSelection : '';
     liste.previousSibling && (liste.parentElement.firstChild.textContent = epci ? 'EPCI : ' : 'Commune : ');
 }

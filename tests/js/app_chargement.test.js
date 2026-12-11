@@ -1,5 +1,5 @@
 'use strict';
-// Chargement de l'appli (script.js réel, DOM factice) : données, modes p_k, seuils, clusters LISA.
+// Chargement de l'appli (script.js réel, DOM factice) : données, modes p_k, seuils.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chargerApp, lireJson, lireConstJs, INDICATEURS } = require('./helpers/outils');
@@ -97,16 +97,6 @@ test('les seuils du mode Betti ont 6 bornes croissantes entre 0 et 10 et sont de
     assert.ok(jenks[i] > jenks[i - 1]);
     assert.ok(indices.some((v) => proche(v, jenks[i], 1e-12)), `le seuil ${jenks[i]} n'est la valeur d'aucune commune`);
   }
-});
-
-test('les clusters LISA suivent le mode p_k', async () => {
-  const app = await chargerApp();
-  const cl = (nom, cst) => Object.fromEntries(Object.entries(lireConstJs(nom, cst).clusters).map(([c, v]) => [c, v.cluster]));
-  assert.deepEqual(plat(app.ev('clustersLISA5pct')), cl('lisa_data_betti.js', 'LISA_DATA_BETTI'));
-  assert.deepEqual(plat(app.ev('clustersLISA1pct')), cl('lisa_data_betti_1pct.js', 'LISA_DATA_BETTI_1PCT'));
-  app.ev('toggleModePk()');
-  assert.deepEqual(plat(app.ev('clustersLISA5pct')), cl('lisa_data.js', 'LISA_DATA'));
-  assert.deepEqual(plat(app.ev('clustersLISA1pct')), cl('lisa_data_1pct.js', 'LISA_DATA_1PCT'));
 });
 
 test('calculerPkBetti est invariant d\'échelle (scores 0-1 ou 0-10)', async () => {

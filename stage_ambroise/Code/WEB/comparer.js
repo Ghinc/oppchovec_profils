@@ -14,7 +14,6 @@ const COMPARER_COULEURS = { mieux: '#2c7bb6', moins: '#e08214', depend: '#d9d9d9
 const COMPARER_RAMPE_LARGEUR = ['#f2f0f7', '#cbc9e2', '#9e9ac8', '#756bb1', '#54278f'];       // Purples (ColorBrewer) : plus foncé = fourchette plus large
 const COMPARER_DIMENSIONS = [['Score_Opp', 'Opp', 'Opportunités'], ['Score_Cho', 'Cho', 'Choix'], ['Score_Vec', 'Vec', 'Vécu']];
 
-const comparerEch = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const comparerEstEPCI = () => typeof echelleEstEPCI === 'function' && echelleEstEPCI();
 const comparerPluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 const comparerUnite = (n = 1) => comparerEstEPCI() ? 'EPCI' : (n > 1 ? 'communes' : 'commune');
@@ -97,7 +96,7 @@ const comparerPct = (x) => Math.round(x * 100) + ' %';
 // Bulle au survol de `nom` : ses trois scores à côté de ceux de la commune sélectionnée
 function comparerBulle(nom) {
     const e = comparerEtat;
-    const titre = `<strong>${comparerEch(nom)}</strong>`;
+    const titre = `<strong>${echapperHtml(nom)}</strong>`;
     const libelles = e && e.poids ? COMPARER_LIBELLES_POIDS : COMPARER_LIBELLES;
     if (!e || !e.cmp.dominants[nom]) return `${titre}<br>Scores incomplets : non comparée`;
     const f = fourchetteRang(e.cmp, nom);
@@ -114,7 +113,7 @@ function comparerBulle(nom) {
         return `<tr><td title="${long}">${court}</td><td>${x}</td><td>${y} ${marque}</td></tr>`;
     }).join('');
     return `${titre}<br><em>${libelles[e.cat[nom]]}</em>` +
-        `<table class="comparer-bulle-table"><tr><th></th><th>${comparerEch(e.ref)}<br><span>(sélectionnée)</span></th><th>${comparerEch(nom)}</th></tr>${lignes}</table>`;
+        `<table class="comparer-bulle-table"><tr><th></th><th>${echapperHtml(e.ref)}<br><span>(sélectionnée)</span></th><th>${echapperHtml(nom)}</th></tr>${lignes}</table>`;
 }
 
 // Classes de la carte de largeur : seuils arrondis (en places) selon le nombre d'unités
@@ -174,10 +173,10 @@ function comparerRemplir() {
             const idTxt = ef.identiques ? ` · ${ef.identiques} ${poids ? 'à égalité' : 'au profil identique'}` : '';
             const lib = poids ? COMPARER_LIBELLES_POIDS : COMPARER_LIBELLES;
             const pastille = (c) => `<span class="comparer-pastille" style="background:${c}"></span>`;
-            const ligneRang = `<p class="comparer-ligne-rang"><strong>${comparerEch(ref)}</strong> : ${comparerLigneRang(calcul, ref)}</p>`;
+            const ligneRang = `<p class="comparer-ligne-rang"><strong>${echapperHtml(ref)}</strong> : ${comparerLigneRang(calcul, ref)}</p>`;
             if (poids) {
                 html = ligneRang +
-                    `<p class="comparer-ligne-rang">Avec la pondération Opp ${comparerPct(comparerPoids[0])} · Cho ${comparerPct(comparerPoids[1])} · Vec ${comparerPct(comparerPoids[2])} : <strong>${comparerEch(ref)} est ${ordinalFr(poids.rang)}</strong>.</p>` +
+                    `<p class="comparer-ligne-rang">Avec la pondération Opp ${comparerPct(comparerPoids[0])} · Cho ${comparerPct(comparerPoids[1])} · Vec ${comparerPct(comparerPoids[2])} : <strong>${echapperHtml(ref)} est ${ordinalFr(poids.rang)}</strong>.</p>` +
                     `<p class="comparer-effectifs">${pastille(COMPARER_COULEURS.mieux)}${ef.mieux} ${u(ef.mieux)} ${ef.mieux > 1 ? 'passent' : 'passe'} devant · ${pastille(COMPARER_COULEURS.moins)}${ef.moins} ${ef.moins > 1 ? 'sont derrière' : 'est derrière'}${idTxt}</p>` +
                     `<p class="comparer-phrase">Plus de gris : avec une pondération donnée, chaque commune est devant, derrière ou à égalité. Celles qui faisaient mieux (ou moins bien) sur les trois dimensions restent du même côté, quelle que soit la pondération.</p>`;
             } else {
@@ -188,10 +187,10 @@ function comparerRemplir() {
                     `<p class="comparer-phrase">${COMPARER_PHRASE}</p>`;
             }
             const ligne = (c, txt, n) => `<div class="comparer-legende-ligne"><span class="comparer-pastille" style="background:${c}"></span>${txt} — ${n}</div>`;
-            leg = `<div class="comparer-legende-titre">${poids ? 'Avec la pondération choisie, face à' : 'Par rapport à'} ${comparerEch(ref)}</div>` +
+            leg = `<div class="comparer-legende-titre">${poids ? 'Avec la pondération choisie, face à' : 'Par rapport à'} ${echapperHtml(ref)}</div>` +
                 ligne(COMPARER_COULEURS.mieux, lib.mieux, ef.mieux) + ligne(COMPARER_COULEURS.moins, lib.moins, ef.moins) +
                 (poids ? '' : ligne(COMPARER_COULEURS.depend, lib.depend, ef.depend)) + (ef.identiques ? ligne(COMPARER_COULEURS.identique, lib.identique, ef.identiques) : '') +
-                `<div class="comparer-legende-ligne"><span class="comparer-pastille" style="background:${COMPARER_COULEURS.ref}"></span>${comparerEch(ref)} (sélectionnée)</div>`;
+                `<div class="comparer-legende-ligne"><span class="comparer-pastille" style="background:${COMPARER_COULEURS.ref}"></span>${echapperHtml(ref)} (sélectionnée)</div>`;
         }
     } else {
         const tri = cmp.noms.map(nom => largeurs[nom]).sort((a, b) => a - b);
@@ -201,7 +200,7 @@ function comparerRemplir() {
         const noms = [`moins de ${seuils[0]} places`, `de ${seuils[0]} à ${seuils[1] - 1} places`, `de ${seuils[1]} à ${seuils[2] - 1} places`, `de ${seuils[2]} à ${seuils[3] - 1} places`, `${seuils[3]} places ou plus`];
         html = `<p class="comparer-ligne-rang">Largeur de la fourchette = pire rang possible − meilleur rang possible. Plus elle est étroite, moins le rang de ${comparerEstEPCI() ? 'l\'EPCI' : 'la commune'} dépend de la façon de pondérer les trois dimensions. Elle ne mesure pas la fiabilité des données.</p>` +
             `<p class="comparer-effectifs">Largeur minimale ${tri[0]} · médiane ${mediane} · maximale ${tri[tri.length - 1]} (écart le plus grand possible : ${cmp.n - 1} places)</p>` +
-            (ref ? `<p class="comparer-ligne-rang"><strong>${comparerEch(ref)}</strong> : ${comparerLigneRang(calcul, ref)}</p>` : '');
+            (ref ? `<p class="comparer-ligne-rang"><strong>${echapperHtml(ref)}</strong> : ${comparerLigneRang(calcul, ref)}</p>` : '');
         leg = `<div class="comparer-legende-titre">Largeur de la fourchette</div>` +
             effectifs.map((n, i) => `<div class="comparer-legende-ligne"><span class="comparer-pastille" style="background:${COMPARER_RAMPE_LARGEUR[i]}"></span>${noms[i]} — ${n}</div>`).join('');
     }

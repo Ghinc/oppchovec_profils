@@ -48,7 +48,7 @@ onglets retirés ont été supprimés. **Non-régression par rapport à la branc
 | `e2e/*.e2e.test.js` | Dans un vrai navigateur : cartes (couleur de chaque commune), histogramme, top 10, panneau commune, tous les onglets, coefficients de corrélation |
 
 ### Comment le JavaScript est testé sans navigateur
-`tests/js/helpers/charger_script.js` charge le **vrai** `script.js` (et `lisa_data*.js`, `cah_data.js`) dans un contexte `node:vm` avec un DOM,
+`tests/js/helpers/charger_script.js` charge le **vrai** `script.js` (et les autres scripts de `outil.html`) dans un contexte `node:vm` avec un DOM,
 Leaflet et Chart.js factices, puis exécute le chargement automatique de la page. Le DOM factice est fidèle sur un point important :
 `getElementById` renvoie `null` pour un identifiant absent de la page. Les `<input>` du panneau commune sont recréés à partir du HTML
 réellement produit par `afficherCommune`.

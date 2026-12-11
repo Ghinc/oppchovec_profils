@@ -141,12 +141,12 @@ test('Échelle EPCI : l\'onglet Évolution passe aux EPCI (19 polygones, série 
 
 test('Échelle EPCI : « commune » devient « EPCI » dans les titres et légendes, et le détail du calcul reste disponible (tableau des communes, indice)', { skip: sauter }, async () => {
   await avecAppli(async ({ page, nouvellesErreurs }) => {
-    const titre = () => page.locator('[data-translate="commune-title"]').innerText();
+    const titre = () => page.locator('#titre-selection').innerText();
     assert.ok((await titre()).includes('commune'));
     await page.check('#echelle-epci-pop');
     await page.waitForFunction(() => document.getElementById('echelle-epci-etat').textContent.includes('pondérées') && typeof epciResultats !== 'undefined' && epciResultats.prorata && Object.keys(epciResultats.prorata).length === 19);
     assert.equal(await titre(), '1. Sélection EPCI');
-    assert.match(await page.locator('[data-translate="commune-info"]').innerText(), /EPCI/);
+    assert.match(await page.locator('#titre-infos').innerText(), /EPCI/);
     assert.match(await page.locator('#communeSelect option[value=""]').innerText(), /EPCI/);
     assert.match(await page.locator('.legende-limites').first().innerText(), /EPCI/);
     // fiche d'un EPCI, avec le détail du calcul
@@ -180,7 +180,7 @@ test('Échelle EPCI : « commune » devient « EPCI » dans les titres et légen
     assert.ok(ficheSimple.includes('moyenne simple (1 commune = 1)') && !ficheSimple.includes('année de la population') && !ficheSimple.includes('pondérée par les habitants'), 'une seule méthode affichée : simple');
     // retour aux communes : libellés rétablis
     await page.uncheck('#echelle-epci-commune');
-    await page.waitForFunction(() => document.querySelector('[data-translate="commune-title"]').textContent.includes('commune'));
+    await page.waitForFunction(() => document.querySelector('#titre-selection').textContent.includes('commune'));
     assert.match(await page.locator('#communeSelect option[value=""]').innerText(), /commune/);
     assert.deepEqual(nouvellesErreurs().filter((m) => !/404/.test(m)), []);
   }, { dominance: true });

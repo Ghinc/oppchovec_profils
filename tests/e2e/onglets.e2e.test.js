@@ -41,8 +41,16 @@ test('démo : plus de choix de routes (nationales seules), pondérations dans un
     assert.equal(await page.locator('.route-checkbox').count(), 0, 'aucune case de choix des routes');
     assert.equal(await page.locator('#checkbox-english, #btn-toggle-pk').count(), 0);
     // routes : seule la couche « nationales » est sur la carte
-    const etat = await page.evaluate(() => Object.fromEntries(['nationales', 'departementales', 'communales', 'toutes'].map((t) => [t, cartes.oppchovec.hasLayer(routesLayers.oppchovec[t])])));
-    assert.deepEqual(etat, { nationales: true, departementales: false, communales: false, toutes: false });
+    const tracesRoutes = () => page.locator('#map-oppchovec .leaflet-routes-pane path').count();
+    const n = await tracesRoutes();
+    assert.ok(n > 0, 'routes nationales affichées');
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /routes_(dep|com|tou)/.test(r.name)).length), 0, 'les autres routes ne sont pas téléchargées');
+    // un recalcul ne redessine pas le décor par-dessus l'ancien
+    const total = await page.locator('#map-oppchovec path').count();
+    await page.evaluate(() => { recalculerCarteOppChoVec(); recalculerCarteOppChoVec(); });
+    assert.equal(await tracesRoutes(), n);
+    assert.equal(await page.locator('#map-oppchovec path').count(), total);
+    assert.equal(await page.locator('#map-oppchovec .ville-label').count(), 5);
     // infobulle : cachée au repos, visible au survol, trois pourcentages qui somment ~100 %
     const bulle = page.locator('.pk-info-bulle');
     assert.equal(await bulle.isVisible(), false);

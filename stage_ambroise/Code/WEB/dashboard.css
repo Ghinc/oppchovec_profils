@@ -1,10 +1,4 @@
 /* ============================================
-   DASHBOARD DE VISUALISATION DE DONNÉES
-   Design épuré et professionnel
-   Palette: Gris/Bleu clair
-   ============================================ */
-
-/* ============================================
    VARIABLES CSS
    ============================================ */
 :root {
@@ -180,95 +174,15 @@ main {
 }
 
 /* LISA tab specific */
-#lisatab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
 
 /* Sous-onglets LISA */
-.lisa-subtabs {
-  display: flex;
-  background-color: var(--bg-hover);
-  border-bottom: 1px solid var(--border-light);
-  padding: var(--spacing-xs) var(--spacing-md);
-  gap: 4px;
-}
 
 /* Forcer le masquage des sous-onglets LISA quand l'onglet LISA n'est pas actif */
-.tab-content:not(.active) .lisa-subtabs {
-  display: none !important;
-}
-
-.tab-content:not(.active) .lisa-subtab-content {
-  display: none !important;
-}
-
-.tab-content:not(.active) .lisa-legend-overlay {
-  display: none !important;
-}
-
-.lisa-subtab-button {
-  padding: var(--spacing-sm) var(--spacing-lg);
-  background-color: white;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-light);
-  border-radius: var(--border-radius-sm);
-  font-weight: 500;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.lisa-subtab-button:hover {
-  background-color: var(--primary-blue-light);
-  color: white;
-  border-color: var(--primary-blue-light);
-}
-
-.lisa-subtab-button.active {
-  background-color: var(--primary-blue);
-  color: white;
-  border-color: var(--primary-blue);
-  font-weight: 600;
-}
 
 /* Contenu des sous-onglets LISA */
-.lisa-subtab-content {
-  display: none;
-  flex: 1;
-  position: relative;
-}
-
-.lisa-subtab-content.active {
-  display: flex;
-  flex-direction: column;
-}
 
 /* Bouton bascule p_k */
-.pk-toggle-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  background: #f5f5f5;
-  border-bottom: 1px solid #ddd;
-  font-size: 13px;
-  flex-shrink: 0;
-}
-#btn-toggle-pk {
-  padding: 4px 12px;
-  border: 1px solid #1976d2;
-  border-radius: 4px;
-  background: white;
-  color: #1976d2;
-  cursor: pointer;
-  font-weight: 500;
-}
-#btn-toggle-pk.active {
-  background: #1976d2;
-  color: white;
-}
+
 #pk-values-display {
   color: #555;
   font-style: italic;
@@ -282,9 +196,6 @@ main {
 }
 
 /* Carte Numbered - Mer en blanc */
-#map-numbered {
-  background-color: #ffffff !important;
-}
 
 /* ============================================
    TYPOGRAPHIE
@@ -460,27 +371,6 @@ input[type="range"]:focus::-webkit-slider-thumb {
 }
 
 /* Slider container */
-.slider-container {
-  margin-bottom: var(--spacing-md);
-}
-
-.slider-container label {
-  display: block;
-  margin-bottom: var(--spacing-xs);
-  font-weight: 500;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.value-display {
-  display: inline-block;
-  font-weight: 600;
-  margin-left: var(--spacing-sm);
-  color: var(--primary-blue);
-  font-size: 14px;
-  min-width: 50px;
-  text-align: right;
-}
 
 /* ============================================
    BOUTONS
@@ -521,17 +411,6 @@ button:disabled {
 }
 
 /* Boutons secondaires */
-button.secondary {
-  background-color: transparent;
-  color: var(--primary-blue);
-  border: 1px solid var(--primary-blue);
-  box-shadow: none;
-}
-
-button.secondary:hover {
-  background-color: var(--primary-blue);
-  color: white;
-}
 
 /* Petits boutons (pour les contrôles inline) */
 button.small {
@@ -707,7 +586,6 @@ button.small {
   font-style: normal;
   color: var(--text-secondary, #666);
 }
-
 
 .sc-binaire {
   display: flex;
@@ -928,66 +806,6 @@ tr:nth-child(even) {
 }
 
 /* ============================================
-   BADGES ET ÉTIQUETTES
-   ============================================ */
-.badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.badge.primary {
-  background-color: rgba(74, 144, 226, 0.1);
-  color: var(--primary-blue);
-}
-
-.badge.success {
-  background-color: rgba(39, 174, 96, 0.1);
-  color: #27ae60;
-}
-
-.badge.warning {
-  background-color: rgba(243, 156, 18, 0.1);
-  color: #f39c12;
-}
-
-.badge.danger {
-  background-color: rgba(231, 76, 60, 0.1);
-  color: #e74c3c;
-}
-
-/* ============================================
-   UTILITAIRES
-   ============================================ */
-.text-center {
-  text-align: center;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.text-muted {
-  color: var(--text-muted);
-}
-
-.mt-sm { margin-top: var(--spacing-sm); }
-.mt-md { margin-top: var(--spacing-md); }
-.mt-lg { margin-top: var(--spacing-lg); }
-
-.mb-sm { margin-bottom: var(--spacing-sm); }
-.mb-md { margin-bottom: var(--spacing-md); }
-.mb-lg { margin-bottom: var(--spacing-lg); }
-
-.p-sm { padding: var(--spacing-sm); }
-.p-md { padding: var(--spacing-md); }
-.p-lg { padding: var(--spacing-lg); }
-
-/* ============================================
    CARTE LEAFLET - PERSONNALISATION
    ============================================ */
 .leaflet-popup-content-wrapper {
@@ -1045,16 +863,6 @@ tr:nth-child(even) {
 /* ============================================
    ANIMATIONS
    ============================================ */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
 @keyframes slideIn {
   from {
@@ -1065,14 +873,6 @@ tr:nth-child(even) {
     transform: translateX(0);
     opacity: 1;
   }
-}
-
-.fade-in {
-  animation: fadeIn var(--transition-normal);
-}
-
-.slide-in {
-  animation: slideIn var(--transition-normal);
 }
 
 /* ============================================
@@ -1165,31 +965,6 @@ tr:nth-child(even) {
     font-size: 12px;
   }
 
-  .lisa-legend-overlay {
-    max-width: 320px;
-    bottom: 10px;
-    right: 10px;
-  }
-
-  .lisa-legend {
-    padding: var(--spacing-md);
-  }
-
-  .lisa-legend h3 {
-    font-size: 0.95rem;
-  }
-
-  .lisa-legend p {
-    font-size: 12px;
-  }
-
-  .lisa-legend li {
-    font-size: 11px;
-  }
-
-  .lisa-legend-colors {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 768px) {
@@ -1255,23 +1030,6 @@ tr:nth-child(even) {
     font-size: 13px;
   }
 
-  .lisa-legend-overlay {
-    max-width: 280px;
-    max-height: 60vh;
-  }
-
-  .lisa-legend h3 {
-    font-size: 0.9rem;
-  }
-
-  .lisa-legend-item {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .lisa-color-box {
-    margin-bottom: 4px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -1347,39 +1105,6 @@ tr:nth-child(even) {
     font-size: 13px;
   }
 
-  .lisa-legend-overlay {
-    max-width: 90%;
-    max-height: 50vh;
-    bottom: 5px;
-    right: 5px;
-  }
-
-  .lisa-legend {
-    padding: var(--spacing-sm);
-  }
-
-  .lisa-legend h3 {
-    font-size: 0.85rem;
-    margin-bottom: var(--spacing-xs);
-  }
-
-  .lisa-legend p {
-    font-size: 11px;
-  }
-
-  .lisa-legend li {
-    font-size: 10px;
-    padding: 4px 0;
-  }
-
-  .lisa-label {
-    font-size: 11px;
-  }
-
-  .lisa-color-box {
-    width: 24px;
-    height: 24px;
-  }
 }
 
 /* ============================================
@@ -1429,105 +1154,8 @@ tr:nth-child(even) {
 /* ============================================
    LISA TAB STYLES
    ============================================ */
-.lisa-legend-overlay {
-  position: absolute;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1000;
-  max-width: 320px;
-  max-height: 80vh;
-  overflow-y: auto;
-  pointer-events: none;
-}
-
-.lisa-legend-overlay > .lisa-legend {
-  pointer-events: auto;
-}
-
-.lisa-legend {
-  background-color: white;
-  padding: var(--spacing-lg);
-  border-radius: var(--border-radius);
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border-light);
-}
-
-.lisa-legend h3 {
-  color: var(--text-primary);
-  font-size: 1.1rem;
-  margin-top: var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
-  padding-bottom: var(--spacing-xs);
-  border-bottom: 2px solid var(--primary-blue);
-}
-
-.lisa-legend h3:first-child {
-  margin-top: 0;
-}
-
-.lisa-legend p {
-  color: var(--text-secondary);
-  line-height: 1.7;
-  margin-bottom: var(--spacing-lg);
-}
-
-.lisa-legend ul {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 var(--spacing-md) 0;
-}
-
-.lisa-legend li {
-  padding: var(--spacing-sm) 0;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  display: flex;
-  align-items: center;
-}
-
-.legend-color {
-  display: inline-block;
-  width: 24px;
-  height: 24px;
-  margin-right: var(--spacing-md);
-  border-radius: 4px;
-  border: 1px solid var(--border-medium);
-  flex-shrink: 0;
-}
 
 /* Légende visuelle LISA */
-.lisa-legend-colors {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--spacing-md);
-  margin-bottom: var(--spacing-xl);
-  padding: var(--spacing-lg);
-  background-color: var(--bg-hover);
-  border-radius: var(--border-radius);
-  border: 1px solid var(--border-light);
-}
-
-.lisa-legend-item {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.lisa-color-box {
-  display: inline-block;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  border: 1px solid var(--border-medium);
-  flex-shrink: 0;
-  box-shadow: var(--shadow-sm);
-}
-
-.lisa-label {
-  color: var(--text-primary);
-  font-size: 13px;
-  line-height: 1.4;
-}
 
 /* ============================================
    PRINT STYLES
@@ -1550,137 +1178,15 @@ tr:nth-child(even) {
   }
 }
 
-
 /* ============================================
    STYLES CAH (Classification Hiérarchique)
    ============================================ */
-.cah-toggle-button {
-  background: white;
-  border: 2px solid var(--primary-blue);
-  padding: 10px 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--primary-blue);
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.cah-toggle-button:hover {
-  background: var(--primary-blue);
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-.cah-view {
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
 
 /* Sous-onglets CAH */
-.cah-subtab-button {
-  background: white;
-  border: none;
-  border-bottom: 3px solid transparent;
-  padding: 12px 24px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: #666;
-  transition: all 0.3s ease;
-}
-
-.cah-controls-top {
-  position: absolute;
-  top: -80px;
-  right: 10px;
-  z-index: 2000;
-}
-
-.cah-subtab-button:hover {
-  color: var(--primary-blue);
-  background: #f0f7ff;
-}
-
-.cah-subtab-button.active {
-  color: var(--primary-blue);
-  border-bottom-color: var(--primary-blue);
-  background: #f0f7ff;
-}
-
-.cah-subtab-content {
-  display: none;
-  width: 100%;
-  height: calc(100% - 50px);
-  position: relative;
-}
-
-.cah-subtab-content.active {
-  display: block;
-}
-
-#cah-graph-view img,
-#cah3-graph-view img,
-#cah5-graph-view img {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  margin: auto;
-  padding: 20px;
-  background: white;
-}
 
 /* ============================================
    CHATBOT DUMEGPT
    ============================================ */
-
-.chatbot-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
-  border-radius: var(--border-radius);
-  overflow: hidden;
-}
-
-.chatbot-header {
-  background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
-  color: white;
-  padding: var(--spacing-xl);
-  text-align: center;
-  box-shadow: var(--shadow-md);
-}
-
-.chatbot-header h2 {
-  margin: 0 0 var(--spacing-sm) 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-}
-
-.chatbot-subtitle {
-  margin: 0;
-  font-size: 0.95rem;
-  opacity: 0.95;
-  color: wheat;
-  font-weight: 400;
-}
-
-.chatbot-messages {
-  flex: 1;
-  overflow-y: auto;
-  padding: var(--spacing-xl);
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-  background: white;
-  background-image:
-    linear-gradient(rgba(74, 144, 226, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(74, 144, 226, 0.03) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
 
 .message {
   display: flex;
@@ -1700,183 +1206,7 @@ tr:nth-child(even) {
   }
 }
 
-.bot-message {
-  align-self: flex-start;
-}
-
-.user-message {
-  align-self: flex-end;
-  flex-direction: row-reverse;
-}
-
-.message-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  flex-shrink: 0;
-  background: var(--bg-main);
-  border: 2px solid var(--border-light);
-}
-
-.bot-message .message-avatar {
-  background: linear-gradient(135deg, var(--primary-blue-light) 0%, var(--primary-blue) 100%);
-  border-color: var(--primary-blue);
-}
-
-.user-message .message-avatar {
-  background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
-  border-color: #7f8c8d;
-}
-
-.message-content {
-  background: white;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border-radius: 16px;
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border-light);
-}
-
-.bot-message .message-content {
-  border-bottom-left-radius: 4px;
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-}
-
-.user-message .message-content {
-  border-bottom-right-radius: 4px;
-  background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-light) 100%);
-  color: white;
-  border-color: var(--primary-blue);
-}
-
-.message-content p {
-  margin: 0 0 var(--spacing-sm) 0;
-  line-height: 1.6;
-  font-size: 0.95rem;
-}
-
-.message-content p:last-child {
-  margin-bottom: 0;
-}
-
-.message-content strong {
-  color: var(--primary-blue);
-}
-
-.user-message .message-content strong {
-  color: white;
-  font-weight: 600;
-}
-
-.chatbot-input-container {
-  display: flex;
-  gap: var(--spacing-md);
-  padding: var(--spacing-lg);
-  background: white;
-  border-top: 2px solid var(--border-light);
-  box-shadow: 0 -4px 6px rgba(0, 0, 0, 0.05);
-}
-
-.chatbot-input {
-  flex: 1;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border: 2px solid var(--border-medium);
-  border-radius: var(--border-radius);
-  font-size: 0.95rem;
-  font-family: inherit;
-  resize: none;
-  transition: all var(--transition-normal);
-  background: var(--bg-main);
-}
-
-.chatbot-input:focus {
-  outline: none;
-  border-color: var(--primary-blue);
-  background: white;
-  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
-}
-
-.chatbot-send-btn {
-  padding: var(--spacing-md) var(--spacing-xl);
-  background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
-  color: white;
-  border: none;
-  border-radius: var(--border-radius);
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: all var(--transition-normal);
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  box-shadow: var(--shadow-sm);
-}
-
-.chatbot-send-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-  background: linear-gradient(135deg, var(--primary-blue-light) 0%, var(--primary-blue) 100%);
-}
-
-.chatbot-send-btn:active {
-  transform: translateY(0);
-}
-
-.chatbot-send-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.chatbot-footer {
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--bg-main);
-  border-top: 1px solid var(--border-light);
-  text-align: center;
-  color: var(--text-secondary);
-}
-
-.chatbot-footer small {
-  font-size: 0.85rem;
-  line-height: 1.5;
-}
-
 /* Message de chargement */
-.typing-indicator {
-  display: flex;
-  gap: 4px;
-  padding: var(--spacing-md);
-}
-
-.typing-indicator span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--primary-blue);
-  animation: typing 1.4s infinite;
-}
-
-.typing-indicator span:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.typing-indicator span:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes typing {
-  0%, 60%, 100% {
-    opacity: 0.3;
-    transform: translateY(0);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(-10px);
-  }
-}
 
 /* Responsive */
 @media (max-width: 1200px) {
@@ -1884,28 +1214,14 @@ tr:nth-child(even) {
     max-width: 90%;
   }
 
-  .chatbot-header h2 {
-    font-size: 1.5rem;
-  }
 }
 
 @media (max-width: 768px) {
-  .chatbot-messages {
-    padding: var(--spacing-md);
-  }
 
   .message {
     max-width: 95%;
   }
 
-  .chatbot-input-container {
-    flex-direction: column;
-  }
-
-  .chatbot-send-btn {
-    width: 100%;
-    justify-content: center;
-  }
 }
 
 /* ============================================
@@ -1913,473 +1229,22 @@ tr:nth-child(even) {
    ============================================ */
 
 /* Sous-onglets Data Visualisation */
-.datavis-subtabs {
-  display: flex;
-  background-color: var(--bg-hover);
-  border-bottom: 1px solid var(--border-light);
-  padding: var(--spacing-xs) var(--spacing-md);
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.datavis-subtab-button {
-  padding: 0.5rem 1.2rem;
-  background-color: transparent;
-  color: var(--text-secondary);
-  border: none;
-  border-radius: var(--border-radius-sm);
-  font-weight: 500;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.datavis-subtab-button:hover {
-  background-color: rgba(74, 144, 226, 0.1);
-  color: var(--primary-blue);
-}
-
-.datavis-subtab-button.active {
-  background-color: var(--primary-blue);
-  color: white;
-  font-weight: 600;
-}
 
 /* Contenu des sous-onglets Data Visualisation */
-.datavis-subtab-content {
-  display: none;
-  flex: 1;
-  position: relative;
-  overflow: hidden;
-}
-
-.datavis-subtab-content.active {
-  display: flex;
-  flex-direction: column;
-}
 
 /* Table styles */
-.datavis-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: white;
-  font-size: 0.95rem;
-  box-shadow: var(--shadow-md);
-  border-radius: var(--border-radius);
-  overflow: hidden;
-}
-
-.datavis-table thead {
-  background: var(--primary-blue);
-  color: white;
-}
-
-.datavis-table th {
-  padding: 0.75rem 1rem;
-  text-align: left;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.datavis-table th:first-child {
-  width: 80px;
-  text-align: center;
-}
-
-.datavis-table th:last-child {
-  width: 120px;
-  text-align: right;
-}
-
-.datavis-table tbody tr {
-  border-bottom: 1px solid var(--border-light);
-  transition: background var(--transition-fast);
-}
-
-.datavis-table tbody tr:hover {
-  background: var(--bg-hover);
-}
-
-.datavis-table tbody tr:last-child {
-  border-bottom: none;
-}
-
-.datavis-table td {
-  padding: 0.7rem 1rem;
-  color: var(--text-primary);
-}
-
-.datavis-table td:first-child {
-  font-weight: 700;
-  color: var(--primary-blue);
-  text-align: center;
-  font-size: 1.1rem;
-}
-
-.datavis-table td:nth-child(2) {
-  font-weight: 500;
-}
-
-.datavis-table td:last-child {
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-align: right;
-}
 
 /* Chart container */
-#histogram-chart {
-  width: 100% !important;
-  height: 100% !important;
-}
-
-/* ============================================
-   ONGLET PARANGONS
-   ============================================ */
-
-#parangonstab {
-  display: none;
-  height: 100%;
-  overflow: hidden;
-}
-#parangonstab.active {
-  display: flex;
-  overflow: hidden;
-}
-
-.parangons-layout {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  gap: 0;
-  overflow: hidden;
-}
-
-.parangons-map-col {
-  flex: 1 1 60%;
-  min-width: 0;
-  height: 100%;
-  overflow: hidden;
-  position: relative;
-}
-
-.parangons-panel-col {
-  flex: 0 0 360px;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  border-left: 1px solid #ddd;
-  background: #fafafa;
-  overflow: hidden;
-}
-
-.parangons-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 14px 12px 8px 12px;
-  box-sizing: border-box;
-}
-
-.parangons-title {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0 0 4px 0;
-  color: #222;
-}
-
-.parangons-subtitle {
-  font-size: 12px;
-  color: #666;
-  margin: 0 0 10px 0;
-  line-height: 1.4;
-}
-
-.parangons-cluster-btns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.parangons-cluster-btn {
-  border: none;
-  border-radius: 4px;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  color: #fff;
-  transition: opacity 0.15s, box-shadow 0.15s;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
-}
-
-.parangons-cluster-btn:hover {
-  opacity: 0.85;
-}
-
-.parangons-cluster-btn.active {
-  box-shadow: 0 0 0 3px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.2);
-}
-
-.parangons-list-container {
-  flex: 1;
-  overflow-y: auto;
-}
-
-.parangons-list-header {
-  font-size: 12px;
-  font-weight: 700;
-  color: #444;
-  margin: 0 0 6px 0;
-  padding-bottom: 4px;
-  border-bottom: 2px solid #ddd;
-}
-
-.parangons-cluster-info {
-  font-size: 11px;
-  color: #666;
-  margin-bottom: 8px;
-  font-style: italic;
-}
-
-.parangons-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.parangons-table th {
-  text-align: left;
-  padding: 4px 6px;
-  background: #eee;
-  color: #444;
-  font-weight: 600;
-  border-bottom: 1px solid #ccc;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-.parangons-table td {
-  padding: 4px 6px;
-  border-bottom: 1px solid #eee;
-  cursor: pointer;
-  transition: background 0.1s;
-}
-
-.parangons-table tr:hover td {
-  background: #f0f4ff;
-}
-
-.parangons-table tr.parangon-selected td {
-  background: #ffe5e5;
-  font-weight: 600;
-}
-
-.parangons-rank-badge {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  line-height: 20px;
-  text-align: center;
-  border-radius: 50%;
-  background: #ddd;
-  font-size: 10px;
-  font-weight: 700;
-  color: #444;
-  margin-right: 2px;
-}
-
-.parangons-rank-badge.gold { background: #ffd700; color: #5a4000; }
-.parangons-rank-badge.silver { background: #c0c0c0; color: #333; }
-.parangons-rank-badge.bronze { background: #cd7f32; color: #fff; }
-
-.parangons-search-row {
-  margin-bottom: 10px;
-}
-
-.parangons-search {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 6px 10px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.15s;
-}
-
-.parangons-search:focus {
-  border-color: #6a9fd8;
-}
 
 /* ============================================
    ONGLET CORRELATION
    ============================================ */
-#correlationtab {
-  display: none;
-  height: 100%;
-  overflow: hidden;
-  flex-direction: column;
-}
-#correlationtab.active {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 
 /* Sous-onglets Corrélation */
-.corr-subtabs {
-  display: flex;
-  background-color: var(--bg-hover);
-  border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0;
-}
-
-.tab-content:not(.active) .corr-subtabs { display: none !important; }
-.tab-content:not(.active) .corr-subtab-content { display: none !important; }
-
-.corr-subtab-btn {
-  padding: var(--spacing-sm) var(--spacing-lg);
-  background-color: white;
-  border: none;
-  border-right: 1px solid var(--border-color);
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--text-primary);
-  transition: background-color 0.2s;
-}
-
-.corr-subtab-btn:hover {
-  background-color: #e8a000;
-  color: white;
-}
-
-.corr-subtab-btn.active {
-  background-color: #c47d00;
-  color: white;
-  font-weight: 600;
-}
-
-.corr-subtab-content {
-  display: none;
-  flex: 1;
-  overflow: hidden;
-}
-
-.corr-subtab-content.active {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 
 /* Layout centré par sous-onglet corrélation */
-.corr-page {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  overflow-y: auto;
-  padding: 16px 24px 24px;
-  box-sizing: border-box;
-  background: #fafafa;
-}
-
-.corr-header-bar {
-  width: 100%;
-  max-width: 860px;
-  font-size: 13px;
-  color: #333;
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 8px 8px 0 0;
-  padding: 10px 16px 8px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.corr-header-bar strong {
-  font-size: 15px;
-}
-
-.corr-chart-wrap {
-  width: 100%;
-  max-width: 860px;
-  height: 480px;
-  background: #fff;
-  border: 1px solid #eee;
-  border-top: none;
-  border-radius: 0 0 8px 8px;
-  padding: 12px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  position: relative;
-}
-
-.corr-chart-wrap canvas {
-  width: 100% !important;
-  height: 100% !important;
-}
-
-.corr-map-toggle-bar {
-  width: 100%;
-  max-width: 860px;
-  margin-top: 12px;
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.corr-map-toggle-btn {
-  padding: 7px 20px;
-  background: #f5f5f5;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.corr-map-toggle-btn:hover { background: #e8e8e8; }
-.corr-map-toggle-btn.active { background: #c47d00; color: #fff; border-color: #c47d00; }
-
-.corr-map-panel {
-  width: 100%;
-  max-width: 860px;
-  margin-top: 8px;
-  flex-shrink: 0;
-}
-
-.corr-map {
-  width: 100%;
-  height: 440px;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  overflow: hidden;
-}
-
-.scatter-export-btn {
-  flex-shrink: 0;
-  padding: 3px 10px;
-  font-size: 12px;
-  background: #f0f0f0;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.scatter-export-btn:hover { background: #e0e0e0; }
 
 /* Garder les anciens noms pour compatibilité d'autres usages éventuels */
-.correlation-layout { display: none; }
-.correlation-scatter-col { display: none; }
-.correlation-map-col { display: none; }
-
 
 /* =====================================   ONGLET DOMINANCE
    ============================================ */
@@ -2507,7 +1372,6 @@ tr:nth-child(even) {
   text-decoration: underline;
 }
 
-
 /* Infobulle des pondérations (coin supérieur droit, au-dessus des cartes) */
 .pk-info {
   position: absolute;
@@ -2557,13 +1421,6 @@ body.mode-dominance aside { display: none; }
 .dominance-legende-carte .dominance-legend { margin-bottom: 4px; }
 .dominance-legende-carte .dominance-excluded { margin: 4px 0 0 0; font-size: 11px; }
 .dominance-panel-col { flex-basis: 340px; }
-=======
-/* Variante de Vec1 (revenu fiscal moyen) : panneau de comparaison */
-.vec1-comparaison { font-size: 12px; margin-top: 8px; line-height: 1.45; }
-.vec1-table { border-collapse: collapse; margin: 4px 0; }
-.vec1-table td { padding: 1px 10px 1px 0; }
-.vec1-petit { font-size: 11px; color: #555; margin-top: 4px; line-height: 1.4; }
-
 
 /* ============================================
    ONGLET ÉVOLUTION (2016 -> 2021)
@@ -2612,7 +1469,7 @@ body.mode-evolution aside { display: none; }
 .evolution-courbes { width: 100%; max-width: 640px; height: auto; display: block; margin-top: 2px; }
 .evolution-carte .map { flex: 1 1 auto; height: auto; min-height: 0; }
 .evolution-bas { flex: 0 0 auto; display: flex; gap: 16px; max-height: 38%; overflow-y: auto; padding: 8px 14px; border-top: 1px solid #ddd; background: #fafafa; }
-.evolution-bas-gauche { flex: 1 1 55%; min-width: 0; }
+
 .evolution-fiche { flex: 1 1 45%; min-width: 0; font-size: 12px; }
 .evolution-fiche h4 { margin: 0 0 4px 0; font-size: 14px; }
 .evolution-legende { font-size: 11.5px; margin-bottom: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
@@ -2642,7 +1499,6 @@ body.mode-evolution aside { display: none; }
 
 .evolution-bas.avec-detail { max-height: 62%; }
 .evolution-table-detail td:nth-child(1) { max-width: 330px; }
-
 
 /* ============================================
    ONGLET EPCI (indice agrégé par intercommunalité)
@@ -2683,7 +1539,7 @@ body.mode-epci aside { display: none; }
 .epci-commune h4 { margin-top: 4px; }
 /* Comparaison de deux EPCI (bouton « Comparer » de la fiche) */
 .epci-comparer { margin-top: 6px; }
-.epci-bouton-comparer, .epci-valider-comparaison { cursor: pointer; }
+.epci-valider-comparaison { cursor: pointer; }
 .epci-comparer-choix { margin-top: 8px; padding: 6px 8px; background: #f4f7fb; border: 1px solid #cfd8e3; border-radius: 6px; }
 .epci-comparer-choix select { width: 100%; padding: 4px; margin: 4px 0; }
 .epci-comparaison { margin-top: 8px; }
@@ -2696,7 +1552,6 @@ body.mode-epci aside { display: none; }
 .epci-lien-commune:hover { text-decoration: underline; }
 .epci-commune .epci-table td, .epci-commune .epci-table th { white-space: nowrap; }
 
-
 /* ============================================
    CASE « EPCI » (barre du haut) : échelle d'analyse de toute l'appli
    ============================================ */
@@ -2705,18 +1560,13 @@ body.mode-epci aside { display: none; }
 .echelle-epci-etat { color: #555; font-style: italic; min-width: 70px; }
 .echelle-epci label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .echelle-epci input { cursor: pointer; }
-.echelle-epci-modes { display: inline-flex; align-items: center; gap: 10px; padding-left: 10px; border-left: 1px solid #ccc; }
-.echelle-epci-modes[hidden] { display: none; }
+
 body.mode-echelle-epci .echelle-epci { background: #e1edfa; }
 body.mode-echelle-epci .echelle-epci-etat { color: #0b3d91; font-style: normal; font-weight: 600; }
 aside { flex-shrink: 0; }
 main { min-width: 0; }
 .epci-indisponible { display: none; margin: 16px; padding: 14px 18px; background: #fff4d6; border: 1px solid #e0b84c; border-radius: 8px; font-size: 14px; }
 body.mode-echelle-epci .epci-indisponible { display: block; }
-body.mode-echelle-epci #lisatab > :not(.epci-indisponible),
-body.mode-echelle-epci #cahtab > :not(.epci-indisponible),
-body.mode-echelle-epci #entreprisestab > :not(.epci-indisponible),
-body.mode-echelle-epci #correlationtab > :not(.epci-indisponible) { display: none !important; }
 
 /* Évolution : fiabilité des petites communes et variante Opp3 */
 .evolution-option { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; white-space: nowrap; }
@@ -2771,24 +1621,7 @@ body.mode-echelle-epci #correlationtab > :not(.epci-indisponible) { display: non
   margin: var(--spacing-sm) 0;
 }
 
-
 /* Titre court de l'indicateur, à droite du nom ; le titre complet est dans l'infobulle */
-.indicateur-row-header > .indicateur-titre {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-left: auto;
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--text-secondary, #666);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: help;
-}
-
-.indicateur-row-header > .indicateur-titre + span {
-  margin-left: 6px;
-}
 
 /* Marge à l'intérieur de la coloration bleue de chaque indicateur (la règle « #resultCommune li » mettait 0 sur les côtés) */
 #resultCommune li.indicateur-row {
@@ -2797,13 +1630,6 @@ body.mode-echelle-epci #correlationtab > :not(.epci-indisponible) { display: non
 }
 
 /* Colonne de la méthode d'agrégation affichée sur les cartes (fiche d'un EPCI) */
-.epci-table td.epci-actif {
-  background: #e1edfa;
-}
-
-.epci-table th.epci-actif {
-  background: #1f4f8f;
-}
 
 /* Bandeau de simulation (valeurs d'un EPCI modifiées à la main) */
 .epci-simulation {
@@ -2840,7 +1666,6 @@ body.mode-echelle-epci #correlationtab > :not(.epci-indisponible) { display: non
 .millesime-carte .millesime-info { display: none; position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 270px; padding: 8px 10px; background: #fff; border: 1px solid #aaa; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); font-size: 12px; font-weight: 400; letter-spacing: 0; line-height: 1.4; text-align: left; white-space: normal; }
 .millesime-carte:hover .millesime-info, .millesime-carte:focus .millesime-info { display: block; }
 .millesime-carte:focus { outline: 2px solid #4a90d9; outline-offset: 2px; }
-
 
 /* ============================================
    ONGLET « COMPARER MA COMMUNE » et fourchette de rang
@@ -3127,9 +1952,8 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
 body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !important; }
 .electre-entete { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 6px 14px; border-bottom: 1px solid #ddd; background: #fafafa; font-size: 13px; }
 .electre-titre { font-size: 14px; }
-.electre-choix, .electre-option { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.electre-choix select { padding: 3px 6px; }
-.electre-choix input[type="range"] { width: 130px; }
+.electre-option { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
 .electre-option input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; }
 .electre-layout { flex: 1 1 auto; display: flex; min-height: 0; }
 .electre-carte-col { flex: 1 1 52%; min-width: 0; position: relative; }
@@ -3147,9 +1971,7 @@ body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !i
 .electre-table th { text-align: right; font-weight: 600; color: #222; background: #eef2f7; padding: 2px 5px; border-bottom: 1px solid #999; white-space: nowrap; }
 .electre-table td { text-align: right; padding: 2px 5px; border-bottom: 1px solid #eee; white-space: nowrap; }
 .electre-table th:first-child, .electre-table td:first-child { text-align: left; white-space: normal; }
-.electre-pastille { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1px solid #666; vertical-align: -1px; }
-.electre-puce { display: inline-block; padding: 0 7px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 11px; text-shadow: 0 0 2px rgba(0, 0, 0, 0.5); }
-.electre-ok { color: #1a7f37; font-weight: 600; }
+
 .electre-croise td, .electre-croise th { text-align: center; }
 .electre-croise td:first-child, .electre-croise th:first-child { text-align: left; }
 
@@ -3216,7 +2038,7 @@ body.mode-echelle-epci #electretab > :not(.epci-indisponible) { display: none !i
 .electre-provenance td, .electre-provenance th { font-size: 11px; font-variant-numeric: tabular-nums; }
 
 .electre-referentiel { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.electre-referentiel-titre { font-weight: 600; }
+
 .electre-referentiel label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .electre-sensibilite { color: #7a4a00; font-style: italic; }
 .electre-sensibilite[hidden] { display: none; }
