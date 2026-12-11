@@ -3014,6 +3014,7 @@ body.mode-echelle-epci #correlationtab > :not(.epci-indisponible) { display: non
 .panneau-volet[hidden] { display: none !important; }
 
 /* Profil citoyen : ni pondérations, ni échelle EPCI, ni onglet « Comparer ma commune » (retours des tests utilisateurs) */
+body[data-profil="citoyen"] .section-telechargement,
 body[data-profil="citoyen"] .pk-info,
 body[data-profil="citoyen"] .echelle-epci,
 body[data-profil="citoyen"] .tab-button[data-tab="comparertab"] { display: none !important; }

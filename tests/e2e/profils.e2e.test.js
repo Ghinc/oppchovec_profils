@@ -53,6 +53,9 @@ test('profil citoyen : bandeau, ni pondérations, ni échelle EPCI, ni « Compar
     assert.equal(await page.locator('#resultCommune .jauge-indicateur').count(), 10, 'une jauge par indicateur');
     assert.equal(await page.locator('#resultCommune button', { hasText: /Recalculer|Réinitialiser/ }).count(), 0);
     assert.equal(await page.locator('#resultCommune .resume-commune').count(), 1, 'le résumé « En bref » reste');
+    assert.equal(await page.locator('#resultCommune .resume-pct').count(), 0, 'points forts et faibles sans chiffres');
+    assert.doesNotMatch(await page.locator('#resultCommune .resume-commune').innerText(), /\d|quart/, 'ni chiffre, ni rang, ni « quart des communes »');
+    assert.equal(await page.locator('.section-telechargement').isVisible(), false, 'téléchargement masqué');
     const texte = await page.locator('#resultCommune').innerText();
     assert.ok(!/valeur d.origine|Sensibilité aux pondérations/.test(texte), 'ni repère d’origine, ni fourchette de rang');
     await onglet(page, 'comparer').click();
@@ -68,7 +71,9 @@ test('profils décideur et chercheur : outil complet (curseurs, pondérations, �
     await avecAppli(async ({ page, nouvellesErreurs }) => {
       assert.ok((await page.locator('.profil-bandeau').innerText()).includes(libelle));
       for (const sel of ['.pk-info', '.echelle-epci', '.tab-button[data-tab="comparertab"]']) assert.ok(await page.locator(sel).isVisible(), `${profil} : ${sel} visible`);
+      assert.ok(await page.locator('.section-telechargement').isVisible());
       await ouvrirCommune(page, 'Corte');
+      assert.ok(await page.locator('#resultCommune .resume-pct').count() > 0);
       assert.ok(await page.locator('#resultCommune input[type="range"]').count() >= 10);
       assert.ok(await page.locator('#resultCommune button', { hasText: 'Recalculer' }).isVisible());
       assert.deepEqual(nouvellesErreurs(), []);

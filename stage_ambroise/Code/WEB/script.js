@@ -2805,13 +2805,13 @@ function htmlResumeCommune(valeurs, nomCommune) {
   if (!valeurs || !indicateursOrigine || !Object.keys(indicateursOrigine).length) return '';
   const { forts, faibles } = pointsFortsFaibles(valeurs, nomCommune);
   const detail = x => (VALEUR_PARLANTE.has(x.ind) ? formaterValeur(META_INDICATEURS[x.ind], x.valeur) + ' · ' : '') + `${ordinalFr(x.rang)} sur ${x.n}`;
-  const liste = (xs, fort) => xs.length ? xs.map(x => `${x.nom} <span class="resume-pct">(${detail(x)})</span>`).join(', ')
-    : `<em>aucun indicateur dans le quart des communes ${fort ? 'les mieux' : 'les moins bien'} placées</em>`;
+  const liste = (xs, fort) => xs.length ? xs.map(x => profilCitoyen() ? x.nom : `${x.nom} <span class="resume-pct">(${detail(x)})</span>`).join(', ')      // citoyen : les noms seuls, sans chiffres
+    : profilCitoyen() ? '<em>aucun en particulier</em>' : `<em>aucun indicateur dans le quart des communes ${fort ? 'les mieux' : 'les moins bien'} placées</em>`;
   return `<div class="resume-commune">
       <div class="resume-titre">En bref, par rapport aux autres communes corses</div>
       <p><strong>Points forts :</strong> ${liste(forts, true)}</p>
       <p><strong>Points faibles :</strong> ${liste(faibles, false)}</p>
-      <p class="resume-note">Point fort : la commune est dans le quart des communes corses les mieux placées ; point faible : dans le quart le moins bien placé. Le rang compare aux autres communes, pas à un objectif. Le détail de chaque indicateur est plus bas.</p>
+      ${profilCitoyen() ? '' : `<p class="resume-note">Point fort : la commune est dans le quart des communes corses les mieux placées ; point faible : dans le quart le moins bien placé. Le rang compare aux autres communes, pas à un objectif. Le détail de chaque indicateur est plus bas.</p>`}
     </div>`;
 }
 
