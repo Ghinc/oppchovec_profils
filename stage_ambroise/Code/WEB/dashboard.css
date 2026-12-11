@@ -1233,8 +1233,7 @@ tr:nth-child(even) {
   }
 
   .info-button {
-    width: 18px;
-    height: 18px;
+    height: 20px;
     font-size: 11px;
     flex-shrink: 0;
   }
@@ -1311,9 +1310,8 @@ tr:nth-child(even) {
   }
 
   .info-button {
-    width: 16px;
-    height: 16px;
-    font-size: 10px;
+    height: 20px;
+    font-size: 11px;
   }
 
   .indicator-info-box {
@@ -3092,7 +3090,7 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
   background: var(--dim-pale, var(--bg-hover)); color: var(--dim-fonce, var(--text-secondary));
   font-size: 11px; font-weight: 600; line-height: 1.6; vertical-align: middle;
 }
-.indicateur-row-header > .indicateur-code { flex: 0 0 auto; margin-right: auto; cursor: help; }
+.indicateur-row-header > .indicateur-code { flex: 0 0 auto; margin-left: auto; text-align: center; cursor: help; }       /* code (Vec1…) aligné à droite */
 .tableau-sens { font-weight: 600; }
 /* La valeur occupe toute la 2e ligne et passe à la ligne si elle est longue (Cho1 : « … des habitants en quartier prioritaire ») */
 #resultCommune .indicateur-row-header > .indicateur-valeur,
@@ -3104,7 +3102,7 @@ tr[class*="dim-"] > td:first-child { box-shadow: inset 4px 0 0 var(--dim); }
 /* l'ancienne règle « .indicateur-row-header > span » (margin-left: auto ; text-align: right) poussait ces éléments à droite */
 .indicateur-row-header > .indicateur-code,
 .indicateur-row-header > .indicateur-sens { margin-left: 0.15rem; text-align: left; min-width: 0; }
-.indicateur-row-header > .indicateur-code { margin-right: auto; }
+.indicateur-row-header > .indicateur-code { margin-left: auto; margin-right: 0; min-width: 0; }
 
 /* Indicateurs : note sur 100 en avant (1re ligne), valeur réelle en petit dessous */
 #resultCommune .indicateur-row .indicateur-valeur, .sc-valeur { display: block; white-space: pre-line; font-size: 12px; font-weight: 400; line-height: 1.35; }
