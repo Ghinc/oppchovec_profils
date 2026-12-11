@@ -57,11 +57,13 @@ test('profil citoyen : bandeau, ni pondérations, ni échelle EPCI, ni « Compar
     assert.doesNotMatch(await page.locator('#resultCommune .resume-commune').innerText(), /\d|quart/, 'ni chiffre, ni rang, ni « quart des communes »');
     assert.equal(await page.locator('.section-telechargement').isVisible(), false, 'téléchargement masqué');
     const texte = await page.locator('#resultCommune').innerText();
-    assert.ok(!/valeur d.origine|Sensibilité aux pondérations/.test(texte), 'ni repère d’origine, ni fourchette de rang');
+    assert.match(await page.locator('#Indicateur_Vec1_val').innerText(), /^\d+(,\d)? \/ 100$/, 'la note seule, sans valeur réelle');
+    assert.ok(!/valeur d.origine|valeur réelle|Sensibilité aux pondérations/.test(texte), 'ni repère d’origine, ni fourchette de rang');
     await onglet(page, 'comparer').click();
     await page.selectOption('#communeSelectComparaison', 'Bastia');
     await page.click('#validerComparaison');
     assert.ok(await page.locator('#comparaisonCommune table').isVisible());
+    assert.equal(await page.locator('#comparaisonCommune .valeur-reelle').count(), 0, 'pas de valeur réelle dans la comparaison');
     assert.deepEqual(nouvellesErreurs(), []);
   }, { profil: 'citoyen' });
 });
@@ -139,7 +141,8 @@ test('en-tête des indicateurs : signification en titre (citoyen, décideur) ou 
       assert.equal((await entete.locator('strong.indicateur-nom').innerText()).trim(), titre, profil);
       assert.equal((await entete.locator('.indicateur-code, .indicateur-sens').innerText()).replace(/^·\s*/, '').trim(), second, profil);
       const cho1 = await page.$eval('#Indicateur_Cho1_val', (s) => ({ texte: s.textContent, deborde: s.scrollWidth > s.clientWidth + 1, hauteur: s.getBoundingClientRect().height }));
-      assert.match(cho1.texte, /habitants en quartier prioritaire/);
+      if (profil === 'citoyen') assert.equal(cho1.texte.trim(), '100 / 100', 'citoyen : la note seule');
+      else assert.match(cho1.texte, /habitants en quartier prioritaire/);
       assert.equal(cho1.deborde, false, `${profil} : valeur de Cho1 non coupée`);
       await page.click('#resultCommune .panneau-onglet[data-volet="comparer"]');
       await page.selectOption('#communeSelectComparaison', 'Ajaccio');

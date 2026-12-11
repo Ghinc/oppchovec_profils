@@ -2356,12 +2356,12 @@ function formaterNote(pct, decimales) {
 
 // Deux lignes : la note (mise en avant par le CSS), puis la valeur réelle dans son unité
 function libelleNote(pct, valeurReelle, hors = '') {
-  return `${formaterNote(pct)}${hors}\nvaleur réelle : ${valeurReelle}`;
+  return `${formaterNote(pct)}${hors}` + (profilCitoyen() ? '' : `\nvaleur réelle : ${valeurReelle}`);      // citoyen : la note seule
 }
 
 // Cellule des tableaux de comparaison : note (1 décimale), valeur réelle en petit dessous
 function celluleNote(indicateur, valeur) {
-  return `${formaterNote(pctDepuisValeur(indicateur, valeur), 1)}<small class="valeur-reelle">${formaterBrut(indicateur, valeur)}</small>`;
+  return `${formaterNote(pctDepuisValeur(indicateur, valeur), 1)}` + (profilCitoyen() ? '' : `<small class="valeur-reelle">${formaterBrut(indicateur, valeur)}</small>`);
 }
 
 function libelleSlider(indicateur, valeur) {
@@ -2371,9 +2371,10 @@ function libelleSlider(indicateur, valeur) {
 // Bouts de la jauge : à gauche la commune corse la moins favorable, à droite la plus favorable (pour tous les indicateurs,
 // une jauge plus remplie est plus favorable ; pour une sous-composante « moins = mieux », le curseur est inversé).
 function htmlBoutsEchelle(valeurGauche, valeurDroite) {
-  return `<span class="echelle-bout echelle-bas" title="Commune corse la moins favorable sur ce critère : ${valeurGauche}">`
+  const reelle = v => profilCitoyen() ? '' : ` : ${v}`;
+  return `<span class="echelle-bout echelle-bas" title="Commune corse la moins favorable sur ce critère${reelle(valeurGauche)}">`
        + `<span class="echelle-icone" aria-hidden="true">▼</span> 0 · moins favorable</span>`
-       + `<span class="echelle-bout echelle-haut" title="Commune corse la plus favorable sur ce critère : ${valeurDroite}">`
+       + `<span class="echelle-bout echelle-haut" title="Commune corse la plus favorable sur ce critère${reelle(valeurDroite)}">`
        + `plus favorable · 100 <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
 }
 
