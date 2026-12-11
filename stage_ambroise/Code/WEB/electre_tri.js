@@ -471,7 +471,7 @@ function electreCommuneHtml(nom) {
 // ---------- « Comment ça marche ? » : explication détaillée, construite à partir des réglages en cours (configuration, λ, veto) pour ne jamais être périmée ----------
 function electreCommentHtml() {
     const cfg = electreCfg(), crit = electreParams.criteres, prm = electrePreparer(electreParams, electreOptions()), H = prm.H;
-    const courts = electreProfilsCourts(cfg), ref = electreRef(cfg), cal = ref.cal;
+    const ref = electreRef(cfg), cal = ref.cal;
     const fmt = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(x) >= 100 ? 0 : 3 });
     const lam = electreEtat.lambda, constants = mode0(cfg) === 'constants', s = cfg.seuils, rob = cfg.robustesse;
     const poidsDim = {};
@@ -482,8 +482,10 @@ function electreCommentHtml() {
     const qx = prm.q[hMed][jx], px = prm.p[hMed][jx], retard = (qx + px) / 2, cEx = electreConcordance(-retard, 0, qx, px);
     const calLam = cfg.modifiee ? null : (electreEtat.veto ? cal.resultats_veto : cal.resultats).find(r => Math.abs(r.lambda - lam) <= 0.025);
     const violations = electreSeparation(prm, crit).map(v => `${electreEch(v.cle)} (${electreNomB(v.h)} et ${electreNomB(v.h + 1)})`);
-    const lignesCrit = crit.map((c, j) => `<tr><td>${electreEch(c.cle)} · ${electreEch(c.nom)}</td><td>${electrePct(prm.w[j], 1)}</td>${cfg.profils[c.cle].map(b => `<td>${fmt(b)}</td>`).join('')}` +
-        `<td>${fmt(cfg.iqr[c.cle])}</td>${constants ? `<td>${fmt(prm.q[0][j])}</td><td>${fmt(prm.p[0][j])}</td>` : '<td colspan="2">selon le profil</td>'}</tr>`).join('');
+    const lignesDim = Object.entries(poidsDim).map(([d, x]) => {
+        const w = crit.map((c, j) => ({ d: c.dimension, w: prm.w[j] })).filter(y => y.d === d).map(y => y.w), min = Math.min(...w), max = Math.max(...w);
+        return `<tr><td>${d} · ${nomsDim[d] || d}</td><td>${electrePct(x, 1)}</td><td>${w.length}</td><td>${max - min < 5e-4 ? electrePct(min, 1) : `de ${electrePct(min, 1)} à ${electrePct(max, 1)}`}</td></tr>`;
+    }).join('');
     const schema = electreClasses().map((c, h) => `${h ? `<span class="electre-schema-b">${electreNomB(h - 1)}</span>` : ''}<span class="electre-schema-c electre-schema-c${h + 1}" style="background:${c.couleur}">${electreEch(c.court)}</span>`).join('');
     return `<div class="electre-comment-tete"><h3>ELECTRE TRI : comment ça marche ?</h3><button type="button" class="electre-comment-fermer" id="electre-comment-fermer" aria-label="Fermer">×</button></div>` +
         `<p class="electre-encadre">ELECTRE TRI affecte chaque commune à l'une de ${H + 1} <strong>catégories ordonnées</strong>, de C₁ (la plus basse) à C₄ (la plus haute), en la comparant à ${H} <strong>profils limites</strong> b₁, b₂ et b₃. ` +
@@ -520,7 +522,8 @@ function electreCommentHtml() {
 
         `<h4>6. Valeurs en vigueur</h4>` +
         `<p class="electre-petit">Profils d'origine : ${electreEch((electreParams.configurations[electreEtat.configuration].noms_profils || profilNom0({})).join(', '))}, calculés sur les ${cal.communes.toLocaleString('fr-FR')} ${ref.population}.</p>` +
-        `<div class="electre-table-defile"><table class="electre-table electre-provenance electre-valeurs"><tr><th>Critère</th><th>Poids</th>${courts.map((n, h) => `<th>${electreNomB(h)} (${electreEch(n)})</th>`).join('')}<th>Écart interquartile</th><th>q</th><th>p</th></tr>${lignesCrit}</table></div>` +
+        `<table class="electre-table electre-provenance electre-valeurs"><tr><th>Dimension</th><th>Poids</th><th>Critères</th><th>Poids de chaque critère</th></tr>${lignesDim}</table>` +
+        `<p class="electre-petit">Seuils, en part de l'écart interquartile de chaque critère : q = ${electreFmt(s.q_frac)}, p = ${electreFmt(s.p_frac)}, v = ${electreFmt(s.v_frac)}${constants ? '' : ' (q et p réduits pour les profils trop proches)'}. Les valeurs de b₁, b₂ et b₃ pour chaque critère sont dans le panneau de gauche.</p>` +
         `<ul>${cfg.lambda_provisoire ? `<li>La valeur de λ par défaut (${electreFmt(cfg.lambda.defaut)}) est <strong>provisoire</strong> : aucune ne laisse à la fois 5 % des communes dans chaque catégorie et moins de 25 % d'incomparables.</li>`
             : `<li>La valeur de λ par défaut (${electreFmt(cfg.lambda.defaut)}) est la plus élevée qui laisse au moins 5 % des ${ref.population} dans chaque catégorie et au plus 25 % d'incomparables.</li>`}` +
         `${calLam && !ref.corse ? `<li>Avec ces réglages, les communes de France se répartissent ainsi (C₁ à C₄, pessimiste) : ${calLam.pessimiste.map(x => `${electreFmt(x, 1)} %`).join(' / ')}.</li>` : ''}` +

@@ -259,7 +259,7 @@ test('ELECTRE TRI : une seule explication détaillée (« Comment ça marche ? �
     const pd = {};
     params.criteres.forEach((c) => { pd[c.dimension] = (pd[c.dimension] || 0) + cfg.poids[c.cle]; });
     for (const [d, x] of Object.entries(pd)) assert.ok(texte.includes(`${(100 * x).toFixed(1).replace('.', ',')} %`), `poids ${d}`);
-    assert.equal(await fenetre.locator('table.electre-valeurs').locator('tr').count(), 11, 'un critère par ligne');
+    assert.equal(await fenetre.locator('table.electre-valeurs').locator('tr').count(), 4, 'une ligne par dimension');
     // fermeture : bouton ×, Échap, clic ailleurs
     await page.click('#electre-comment-fermer');
     assert.ok(!(await fenetre.isVisible()), 'fermée par ×');
