@@ -2262,6 +2262,7 @@ const META_INDICATEURS = {
 // Indicateurs décomposés : un slider par sous-composante, l'indicateur est recalculé par sa formule d'origine
 // (mêmes formules que Code/Python/exporter_sous_composantes.py, qui vérifie qu'elles redonnent le JSON).
 // binaire = valeur brute quand la case est cochée ; inverse = une valeur plus basse est plus favorable ;
+// neutre = ni plutôt favorable ni plutôt défavorable : valeur réelle seule, pas de note sur 10 ;
 // facteur = multiplicateur d'affichage (fractions 0-1 affichées en %).
 const SOUS_COMPOSANTES = {
   Indicateur_Opp3: {
@@ -2302,8 +2303,8 @@ const SOUS_COMPOSANTES = {
     parts: true,  // parts d'actifs qui somment à 100 % : bouger l'une redistribue les autres
     composantes: {
       stable:  { label: 'CDI, fonctionnaires et non-salariés (poids 1)', unite: '%', decimales: 1 },
-      autres:  { label: 'Autres contrats : CDD, intérim, aidés, apprentis (poids 0,5)', unite: '%', decimales: 1 },
-      chomeur: { label: 'Chômeurs (poids 0)', unite: '%', decimales: 1 }
+      autres:  { label: 'Autres contrats : CDD, intérim, aidés, apprentis (poids 0,5)', unite: '%', decimales: 1, neutre: true },
+      chomeur: { label: 'Chômeurs (poids 0)', unite: '%', decimales: 1, inverse: true }
     },
     calcul: c => {
       const total = c.stable + c.autres + c.chomeur;
@@ -2344,21 +2345,36 @@ function formaterBrut(indicateur, valeur) {
   return formaterValeur(META_INDICATEURS[indicateur], valeur);
 }
 
-// « 87 % de l'échelle corse · valeur : 96,4 % » : le 1er pourcentage est la position sur l'échelle min-max observée en Corse,
-// la valeur qui suit est la valeur réelle de l'indicateur (dans son unité)
-const SUFFIXE_ECHELLE = "% de l'échelle corse · valeur :";
+// Note sur 10, pour l'AFFICHAGE seulement (aucun calcul ne l'utilise) : 0 = commune corse la moins favorable, 10 = la plus favorable.
+// Une décimale ; deux sous 1, sinon les indicateurs très étalés (Vec4 : médiane à 0,3) afficheraient presque tous « 0,0 ».
+function formaterNote(pct, decimales) {
+  if (typeof pct !== 'number' || !isFinite(pct)) return '–';
+  const note = Math.abs(pct) < 1e-9 ? 0 : pct / 10;
+  const d = decimales ?? (note !== 0 && Math.abs(note) < 1 ? 2 : 1);
+  return `${note.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d })} / 10`;
+}
+
+// Deux lignes : la note (mise en avant par le CSS), puis la valeur réelle dans son unité
+function libelleNote(pct, valeurReelle, hors = '') {
+  return `${formaterNote(pct)}${hors}\nvaleur réelle : ${valeurReelle}`;
+}
+
+// Cellule des tableaux de comparaison : note (2 décimales), valeur réelle en petit dessous
+function celluleNote(indicateur, valeur) {
+  return `${formaterNote(pctDepuisValeur(indicateur, valeur), 2)}<small class="valeur-reelle">${formaterBrut(indicateur, valeur)}</small>`;
+}
 
 function libelleSlider(indicateur, valeur) {
-  return `${pctDepuisValeur(indicateur, valeur).toFixed(0)} ${SUFFIXE_ECHELLE} ${formaterBrut(indicateur, valeur)}`;
+  return libelleNote(pctDepuisValeur(indicateur, valeur), formaterBrut(indicateur, valeur));
 }
 
 // Bouts de la jauge : à gauche la commune corse la moins favorable, à droite la plus favorable (pour tous les indicateurs,
 // une jauge plus remplie est plus favorable ; pour une sous-composante « moins = mieux », le curseur est inversé).
 function htmlBoutsEchelle(valeurGauche, valeurDroite) {
-  return `<span class="echelle-bout echelle-bas" title="Valeur de la commune corse la moins favorable sur ce critère">`
-       + `<span class="echelle-icone" aria-hidden="true">▼</span> moins favorable : ${valeurGauche}</span>`
-       + `<span class="echelle-bout echelle-haut" title="Valeur de la commune corse la plus favorable sur ce critère">`
-       + `plus favorable : ${valeurDroite} <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
+  return `<span class="echelle-bout echelle-bas" title="Commune corse la moins favorable sur ce critère : ${valeurGauche}">`
+       + `<span class="echelle-icone" aria-hidden="true">▼</span> 0 · moins favorable</span>`
+       + `<span class="echelle-bout echelle-haut" title="Commune corse la plus favorable sur ce critère : ${valeurDroite}">`
+       + `plus favorable · 10 <span class="echelle-icone" aria-hidden="true">▲</span></span>`;
 }
 
 function libelleEchelle(indicateur) {
@@ -2411,15 +2427,15 @@ async function chargerSousComposantes() {
 function libelleSousComposante(indicateur, comp, valeur) {
   const def = SOUS_COMPOSANTES[indicateur].composantes[comp];
   const brut = pctEntre(bornesSousComp[indicateur][comp], valeur);
-  const pct = def.inverse ? 100 - brut : brut;      // « plus bas = mieux » : 100 % = le mieux placé, comme l'indicateur au-dessus
-  return `${pct.toFixed(0)} ${SUFFIXE_ECHELLE} ${formaterValeur(def, valeur)}`;
+  const pct = def.inverse ? 100 - brut : brut;      // « plus bas = mieux » : 10 / 10 = le mieux placé, comme l'indicateur au-dessus
+  return def.neutre ? formaterValeur(def, valeur) : libelleNote(pct, formaterValeur(def, valeur));
 }
 
 // Libellé de l'indicateur recalculé depuis ses sous-composantes (peut sortir de l'échelle corse)
 function libelleIndicateurDecompose(indicateur, valeur) {
   const pct = pctDepuisValeur(indicateur, valeur);
   const hors = pct > 100.0001 ? ' ↑ au-delà du max corse' : pct < -0.0001 ? ' ↓ en deçà du min corse' : '';
-  return `${pct.toFixed(0)} ${SUFFIXE_ECHELLE} ${formaterBrut(indicateur, valeur)}${hors}`;
+  return libelleNote(pct, formaterBrut(indicateur, valeur), hors);
 }
 
 // --- Détail du calcul : menu déroulant « Voir le calcul » de chaque indicateur et de l'indice (valeurs d'origine de la commune) ---
@@ -2593,7 +2609,7 @@ function htmlSousComposantes(indicateur, communeNom) {
       <div class="sc-row">
         <div class="sc-header">
           <span>${meta.label}${meta.inverse ? ' <em title="Une valeur plus basse est plus favorable : le curseur va du moins bien placé (à gauche) au mieux placé (à droite)">(moins = mieux)</em>' : ''}</span>
-          <span id="${id}_val">${libelleSousComposante(indicateur, comp, valeurs[comp])}</span>
+          <span class="sc-valeur" id="${id}_val">${libelleSousComposante(indicateur, comp, valeurs[comp])}</span>
         </div>
         <div class="slider-wrap">
           <span class="slider-origine" style="--p:${meta.inverse ? 100 - pctEntre(bornes, origine[comp]) : pctEntre(bornes, origine[comp])}" title="Valeur d'origine"></span>
@@ -2603,6 +2619,8 @@ function htmlSousComposantes(indicateur, communeNom) {
         </div>
         <div class="slider-echelle">${constante
           ? `Identique pour toutes les communes corses (${formaterValeur(meta, bornes.min)})`
+          : meta.neutre
+            ? `<span>${formaterValeur(meta, bornes.min)}</span><span class="echelle-haut">${formaterValeur(meta, bornes.max)}</span>`
           : meta.inverse
             ? htmlBoutsEchelle(formaterValeur(meta, bornes.max), formaterValeur(meta, bornes.min))
             : htmlBoutsEchelle(formaterValeur(meta, bornes.min), formaterValeur(meta, bornes.max))}</div>
@@ -2840,7 +2858,7 @@ function afficherCommune(communeNom) {
     ${htmlPopulationCommune(communeNom)}
     ${htmlResumeCommune(commune, communeNom)}
     <h4>Indicateurs :</h4>
-    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼, 0 %) et la plus favorable (▲, 100 %)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
+    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼, 0) et la plus favorable (▲, 10)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
     <ul>
   `;
 
@@ -3067,8 +3085,8 @@ for (const indicateur in data1) {
           <button class="info-button" data-indicator="${indicateur}" onclick="toggleIndicatorInfo(event, '${indicateur}_comp')" aria-label="Définition de l’indicateur" aria-expanded="false" style="float: right; margin-left: 8px;"><span class="aide-icone" aria-hidden="true">?</span>Définition
           </button>
         </td>
-        <td>${enGrasSiMeilleur(data1[indicateur].toFixed(2), data1[indicateur], data2[indicateur])}</td>
-        <td>${enGrasSiMeilleur(data2[indicateur].toFixed(2), data2[indicateur], data1[indicateur])}</td>
+        <td>${enGrasSiMeilleur(celluleNote(indicateur, data1[indicateur]), data1[indicateur], data2[indicateur])}</td>
+        <td>${enGrasSiMeilleur(celluleNote(indicateur, data2[indicateur]), data2[indicateur], data1[indicateur])}</td>
       </tr>
       <tr id="info-row-${indicateur}_comp" style="display: none;">
         <td colspan="3" style="background: #f0f8ff; padding: 10px; border-left: 3px solid #4a90e2;">
