@@ -1313,7 +1313,8 @@ function majSousComposante(indicateur, comp) {
   }
   const valeurIndicateur = def.calcul(valeurs);
   document.getElementById(indicateur + '_val').innerHTML = htmlLibelleNote(libelleIndicateurDecompose(indicateur, valeurIndicateur));
-  document.getElementById(indicateur + '_jauge').style.width = `${Math.min(100, Math.max(0, pctDepuisValeur(indicateur, valeurIndicateur)))}%`;
+  const jauge = document.getElementById(indicateur + '_jauge');       // absente si l'indicateur n'a qu'une sous-composante (Cho1)
+  if (jauge) jauge.style.width = `${Math.min(100, Math.max(0, pctDepuisValeur(indicateur, valeurIndicateur)))}%`;
 }
 
 function estDecompose(indicateur, communeNom) {
@@ -1511,10 +1512,12 @@ function afficherCommune(communeNom) {
     const description = DESCRIPTIONS_INDICATEURS[nomIndicateur];
     const decompose = estDecompose(nomIndicateur, communeNom);
 
-    // Indicateur décomposé : jauge en lecture seule + un slider par sous-composante ; profil citoyen : jauge seule pour tous
+    // Indicateur décomposé : jauge en lecture seule + un slider par sous-composante ; profil citoyen : jauge seule pour tous.
+    // Une seule sous-composante (Cho1 : part en quartier prioritaire) : son curseur suffit, la jauge répéterait la même information.
+    const uneSeule = decompose && Object.keys(SOUS_COMPOSANTES[nomIndicateur].composantes).length === 1;
     const controle = simple ? `
         <div class="slider-wrap"><div class="jauge-indicateur"><div class="jauge-remplie" id="${nomIndicateur}_jauge" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div></div>
-        <div class="slider-echelle">${libelleEchelle(nomIndicateur)}</div>` : decompose ? `
+        <div class="slider-echelle">${libelleEchelle(nomIndicateur)}</div>` : uneSeule ? htmlSousComposantes(nomIndicateur, communeNom) : decompose ? `
         <div class="slider-wrap">
           ${pctOrigine === null ? '' : `<span class="slider-origine" style="--p:${pctOrigine}" title="Valeur d'origine"></span>`}
           <div class="jauge-indicateur"><div class="jauge-remplie" id="${nomIndicateur}_jauge" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>

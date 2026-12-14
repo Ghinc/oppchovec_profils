@@ -222,7 +222,9 @@ test('fiche : population et foyers fiscaux ; avertissement sous 100 habitants (A
     fiche = normaliser(await page.locator('#resultCommune').innerText());
     assert.match(fiche, /Population : [\d ]+ habitants/);
     assert.doesNotMatch(fiche, /Petite commune/);
-    const cho1 = normaliser(await page.locator('#resultCommune .indicateur-row', { has: page.locator('#Indicateur_Cho1_jauge') }).locator('.slider-echelle').first().innerText());
+    const ligneCho1 = page.locator('#resultCommune .indicateur-row', { has: page.locator('#Indicateur_Cho1__part_qpv') });
+    assert.equal(await ligneCho1.locator('input[type="range"], .jauge-indicateur').count(), 1, 'Cho1 : un seul curseur (la part en quartier prioritaire), pas de jauge en double');
+    const cho1 = normaliser(await ligneCho1.locator('.slider-echelle').first().innerText());
     assert.match(cho1, /^▼ 0 · moins favorable\s*plus favorable · 100 ▲$/, cho1);
   });
 });
