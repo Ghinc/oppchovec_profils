@@ -2153,3 +2153,6 @@ body.mode-electre:not(.mode-echelle-epci) #resultCommune .indicateur-row .indica
 .calcul-classes .calcul-classe-ici { border-color: var(--primary-blue); font-weight: 700; }
 .calcul-grand th { background: none; color: var(--text-secondary); text-transform: none; letter-spacing: 0; font-size: 13px; padding: 0.4rem 0.6rem; }
 .calcul-entete .calcul-exemple { padding: 0.6rem 0.9rem; background: var(--bg-card); border-left: 4px solid var(--primary-blue); border-radius: var(--border-radius-sm); }
+.calcul-carte h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.calcul-carte h4 .calcul-valeur-commune { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.calcul-indicateur > summary .calcul-valeur-commune { flex: 0 0 auto; text-align: right; font-weight: 700; }

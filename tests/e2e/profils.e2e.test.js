@@ -168,6 +168,8 @@ test('onglet « Calcul » : chercheur seulement, premier et ouvert à l’arriv�
     assert.ok(await page.locator('#calcultab.active').isVisible());
     assert.equal(await page.locator('.calcul-etape').count(), 6);
     assert.equal(await page.locator('.calcul-indicateur').count(), 10);
+    assert.equal(await page.locator('.calcul-carte h4 .calcul-valeur-commune', { hasText: 'Corte' }).count(), 3, 'chaque colonne dit que les valeurs sont celles de Corte');
+    assert.equal(await page.locator('.calcul-indicateur[data-cle="Opp1"] .calcul-valeur-commune').innerText(), '3,71 / 7');
     const ecart = await page.evaluate(() => Math.max(...Object.keys(indiceFinale).map((c) => Math.abs(calculerExemple(c).sur10 - indiceFinale[c]))));
     assert.ok(ecart < 0.01, `écart avec la carte : ${ecart}`);
     // le volet ouvert le reste et l'exemple suit la commune choisie, dans l'onglet comme dans le panneau
