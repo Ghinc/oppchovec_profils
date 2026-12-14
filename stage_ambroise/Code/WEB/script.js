@@ -1498,7 +1498,8 @@ function afficherCommune(communeNom) {
     ${htmlPopulationCommune(communeNom)}
     ${htmlResumeCommune(commune, communeNom)}
     <h4>Indicateurs :</h4>
-    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼<span class="note-corse">, 0</span>) et la plus favorable (▲<span class="note-corse">, 100</span>)${simple ? '' : ' · ▾ = valeur d’origine'}</p>
+    <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼<span class="note-corse">, 0</span>) et la plus favorable (▲<span class="note-corse">, 100</span>)${simple ? '' : ' · ▾ = valeur d’origine'}</p>${simple ? '' : `
+    <p class="sliders-simulation">Les curseurs servent à simuler : un clic sur une barre change la valeur. « Réinitialiser », en bas, remet les vraies valeurs.</p>`}
     <ul>
   `;
 

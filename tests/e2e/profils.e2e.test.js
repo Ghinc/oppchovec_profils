@@ -51,6 +51,7 @@ test('profil citoyen : bandeau, ni pondérations, ni échelle EPCI, ni « Compar
     for (const t of ['oppchovectab', 'opptab', 'chotab', 'vectab', 'evolutiontab']) assert.ok(await page.locator(`.tab-button[data-tab="${t}"]`).isVisible(), `onglet ${t} visible`);
     await ouvrirCommune(page, "Poggio-d'Oletta");
     assert.equal(await page.locator('#resultCommune input[type="range"]').count(), 0, 'aucun curseur');
+    assert.equal(await page.locator('#resultCommune .sliders-simulation').count(), 0, 'pas d’avertissement sur les curseurs');
     assert.equal(await page.locator('#resultCommune .jauge-indicateur').count(), 10, 'une jauge par indicateur');
     assert.equal(await page.locator('#resultCommune button', { hasText: /Recalculer|Réinitialiser/ }).count(), 0);
     assert.equal(await page.locator('#resultCommune .resume-commune').count(), 1, 'le résumé « En bref » reste');
@@ -83,6 +84,7 @@ test('profils décideur et chercheur : outil complet (curseurs, pondérations, �
       assert.match(await page.locator('#Indicateur_Vec1_val').innerText(), profil === 'chercheur' ? /^[\d\s\u202f]+ €$/ : /^\d+(,\d)? \/ 100\s+valeur réelle : [\d\s\u202f]+ €$/);
       assert.ok(await page.locator('#resultCommune input[type="range"]').count() >= 10);
       assert.ok(await page.locator('#resultCommune button', { hasText: 'Recalculer' }).isVisible());
+      assert.match(await page.locator('#resultCommune .sliders-simulation').innerText(), /servent à simuler[\s\S]*Réinitialiser/);
       assert.deepEqual(nouvellesErreurs(), []);
     }, { profil });
   }
