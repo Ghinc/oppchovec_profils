@@ -38,13 +38,12 @@ function comparerLigneRang(calcul, nom) {
     return `${texteFourchette(rang, fourchetteRang(calcul.cmp, nom), calcul.cmp.n)} ${comparerInfoHtml()}`;
 }
 
-// Lignes du panneau latéral (fiche d'une commune ou d'un EPCI) : le rang, puis sa sensibilité aux pondérations
+// Ligne du panneau latéral (fiche d'une commune ou d'un EPCI) : le rang (la sensibilité aux pondérations n'y est plus affichée)
 function htmlFourchetteRang(nom) {
     if (typeof scoresParCommune === 'undefined' || !scoresParCommune || !scoresParCommune[nom]) return '';
     const calcul = comparerCalcul(), rang = calcul.rangs[nom];
     if (!calcul.cmp.dominants[nom] || rang === undefined) return '';
-    return `<p class="rang-fourchette"><strong>Rang :</strong> ${ordinalFr(rang)} sur ${calcul.cmp.n}</p>` +
-        `<p class="rang-fourchette"><strong>Sensibilité aux pondérations :</strong> ${texteBornes(fourchetteRang(calcul.cmp, nom))} ${comparerInfoHtml()}</p>`;
+    return `<p class="rang-fourchette"><strong>Rang :</strong> ${ordinalFr(rang)} sur ${calcul.cmp.n}</p>`;
 }
 
 // Valeurs affichées avec assez de décimales pour que deux scores différents ne paraissent pas égaux

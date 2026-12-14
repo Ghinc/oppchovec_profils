@@ -135,7 +135,7 @@ test('Comparer ma commune : une commune modifiée avec les curseurs change de ca
     // la ligne du panneau latéral dit la même chose
     const panneau = (await page.$eval('#resultCommune', (e) => e.innerText)).replace(/\s+/g, ' ');
     const rang = R.rangsIndice(await page.evaluate(() => indiceFinale), r.noms).Bastia;
-    assert.ok(panneau.includes(`${R.ordinalFr(rang)} sur ${r.n}`) && panneau.includes(R.texteBornes(R.fourchetteRang(r, 'Bastia'))), panneau);
+    assert.ok(panneau.includes(`${R.ordinalFr(rang)} sur ${r.n}`), panneau);
     assert.deepEqual(nouvellesErreurs(), []);
   });
 });
@@ -229,12 +229,14 @@ test('Onglet « Comparer ma commune » proposé, Bastia choisie par défaut ; l�
   });
 });
 
-test('Avec SITE_COMPARER = false : onglet retiré, la fourchette reste dans le panneau de la commune', { skip: sauter }, async () => {
+test('Avec SITE_COMPARER = false : onglet retiré, le rang reste dans le panneau de la commune, sans sensibilité aux pondérations', { skip: sauter }, async () => {
   await avecAppli(async ({ page, nouvellesErreurs }) => {
     assert.equal(await page.$('.tab-button[data-tab="comparertab"]'), null);
     await choisir(page, 'Corte');
-    await page.waitForSelector('.rang-info');
-    assert.match(await page.$eval('#resultCommune', (e) => e.innerText), /Sensibilité aux pondérations : entre la/);
+    await page.waitForSelector('#resultCommune .rang-fourchette');
+    const texte = await page.$eval('#resultCommune', (e) => e.innerText);
+    assert.match(texte, /Rang : \d+e sur 360/);
+    assert.doesNotMatch(texte, /Sensibilité aux pondérations/);
     assert.deepEqual(nouvellesErreurs(), []);
   }, { sansComparer: true });
 });

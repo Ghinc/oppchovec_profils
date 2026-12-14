@@ -79,6 +79,8 @@ test('profils décideur et chercheur : outil complet (curseurs, pondérations, �
       await ouvrirCommune(page, 'Corte');
       assert.equal(await page.locator('#resultCommune .resume-commune').count(), profil === 'chercheur' ? 0 : 1, `${profil} : résumé « En bref » réservé aux non-chercheurs`);
       if (profil === 'decideur') assert.ok(await page.locator('#resultCommune .resume-pct').count() > 0);
+      // chercheur : la valeur réelle à la place de la note sur 100 ; décideur : la note, puis la valeur réelle
+      assert.match(await page.locator('#Indicateur_Vec1_val').innerText(), profil === 'chercheur' ? /^[\d\s\u202f]+ €$/ : /^\d+(,\d)? \/ 100\s+valeur réelle : [\d\s\u202f]+ €$/);
       assert.ok(await page.locator('#resultCommune input[type="range"]').count() >= 10);
       assert.ok(await page.locator('#resultCommune button', { hasText: 'Recalculer' }).isVisible());
       assert.deepEqual(nouvellesErreurs(), []);

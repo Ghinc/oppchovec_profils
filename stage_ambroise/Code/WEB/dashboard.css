@@ -2109,6 +2109,12 @@ body.mode-electre:not(.mode-echelle-epci) #resultCommune .bout-reel { display: i
 body.mode-electre:not(.mode-echelle-epci) #resultCommune small.valeur-reelle { font-size: inherit; color: inherit; }
 body.mode-electre:not(.mode-echelle-epci) #resultCommune .indicateur-valeur { font-size: 15px; font-weight: 700; }
 body.mode-electre:not(.mode-echelle-epci) #resultCommune .indicateur-row .indicateur-valeur::first-line { font-size: 15px; }
+/* Profil chercheur : partout les valeurs réelles des indicateurs, à la place des notes sur 100 (citoyens et décideurs gardent les notes) */
+body[data-profil="chercheur"] #resultCommune .note-corse { display: none; }
+body[data-profil="chercheur"] #resultCommune .bout-reel { display: inline; }
+body[data-profil="chercheur"] #resultCommune small.valeur-reelle { font-size: inherit; color: inherit; font-weight: inherit; }
+body[data-profil="chercheur"] #resultCommune .indicateur-valeur { font-size: 15px; font-weight: 700; }
+body[data-profil="chercheur"] #resultCommune .indicateur-row .indicateur-valeur::first-line { font-size: 15px; }
 
 /* ============================================
    ONGLET « CALCUL » (calcul.js)

@@ -426,7 +426,7 @@ test('ELECTRE TRI, volet « Valeurs d’une commune » : commune partagée avec 
     assert.ok((await valeur()).includes('€') && !(await valeur()).includes('/ 100'));
     await page.click('.tab-button[data-tab="oppchovectab"]');
     assert.ok(await page.locator('#communeSelect').isVisible());
-    assert.ok((await valeur()).includes('/ 100'));
+    assert.ok((await valeur()).includes('€') && !(await valeur()).includes('/ 100'), 'profil chercheur : valeurs réelles aussi hors ELECTRE TRI');
     assert.ok(!(await page.locator('.electre-volets').isVisible()));
     assert.deepEqual(nouvellesErreurs(), []);
   });

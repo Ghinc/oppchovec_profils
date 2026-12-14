@@ -124,13 +124,11 @@ for (const mode of ['betti', 'egal']) {
     const html = String(app.elements.get('resultCommune').innerHTML);
     const indice = json(app, 'indiceFinale'), r = R.comparerUnites(scores10), rangs = R.rangsIndice(indice, r.noms);
     assert.ok(html.includes(`<strong>Rang :</strong> ${R.ordinalFr(rangs.Ajaccio)} sur 360</p>`), 'rang sur le nombre de communes');
-    const attendu = `<strong>Sensibilité aux pondérations :</strong> ${R.texteBornes(R.fourchetteRang(r, 'Ajaccio'))}`;
-    assert.ok(html.includes(attendu), `texte attendu : ${attendu}`);
-    assert.ok(html.includes('<strong>Elle ne dit rien de la fiabilité des données</strong>'), 'l’infobulle distingue sensibilité et fiabilité');
+    assert.ok(!html.includes('Sensibilité aux pondérations'), 'plus de ligne de sensibilité dans le panneau');
   });
 }
 
-test('simulation : la fourchette suivie dans le panneau est celle de la commune modifiée ; les bornes min-max restent figées', async () => {
+test('simulation : le rang suivi dans le panneau est celui de la commune modifiée ; les bornes min-max restent figées', async () => {
   const app = await chargerApp();
   const avant = R.comparerUnites(json(app, 'scoresParCommune'));
   const fAvant = R.fourchetteRang(avant, 'Bastia');
@@ -144,7 +142,6 @@ test('simulation : la fourchette suivie dans le panneau est celle de la commune 
   assert.ok(fApres.meilleur < fAvant.meilleur || fApres.pire < fAvant.pire, 'au moins une borne a bougé');
   const html = String(app.elements.get('resultCommune').innerHTML);
   assert.ok(html.includes(`${R.ordinalFr(R.rangsIndice(json(app, 'indiceFinale'), apres.noms).Bastia)} sur 360`), 'le panneau affiche le nouveau rang');
-  assert.ok(html.includes(R.texteBornes(fApres)), 'le panneau affiche la nouvelle fourchette');
 });
 
 test('échelle EPCI : 19 EPCI, bornes 1 et 19, rang actuel dans la fourchette, effectifs = 18', async () => {
@@ -160,6 +157,6 @@ test('échelle EPCI : 19 EPCI, bornes 1 et 19, rang actuel dans la fourchette, e
       assert.equal(e.mieux + e.moins + e.depend + e.identiques, 18, nom);
     }
     app.ev(`afficherCommune(${JSON.stringify(r.noms[0])})`);
-    assert.ok(String(app.elements.get('resultCommune').innerHTML).includes('Sensibilité aux pondérations'), `${mode} : ligne de rang dans la fiche EPCI`);
+    assert.ok(String(app.elements.get('resultCommune').innerHTML).includes('<strong>Rang :</strong>'), `${mode} : ligne de rang dans la fiche EPCI`);
   }
 });

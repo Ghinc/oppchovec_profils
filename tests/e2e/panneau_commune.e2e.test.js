@@ -216,7 +216,7 @@ test('fiche : population et foyers fiscaux ; avertissement sous 100 habitants (A
     let fiche = normaliser(await page.locator('#resultCommune').innerText());
     assert.match(fiche, /Population : 27 habitants \(recensement 2023\) · 13 foyers fiscaux/);
     assert.match(fiche, /Petite commune \(moins de 100 habitants\)/);
-    assert.match(fiche, /Sensibilité aux pondérations : entre la \d+e et la \d+e place/);
+    assert.doesNotMatch(fiche, /Sensibilité aux pondérations/);
     assert.match(fiche, /Rang : \d+e sur 360/);
     await ouvrirCommune(page, 'Ajaccio');
     fiche = normaliser(await page.locator('#resultCommune').innerText());
