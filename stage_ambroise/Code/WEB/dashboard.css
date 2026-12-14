@@ -2141,7 +2141,6 @@ body.mode-electre:not(.mode-echelle-epci) #resultCommune .indicateur-row .indica
 .calcul-indicateur > summary::before { content: "▸"; color: var(--text-secondary); }
 .calcul-indicateur[open] > summary::before { content: "▾"; }
 .calcul-indicateur-nom { flex: 1 1 auto; min-width: 0; }
-.calcul-indicateur > summary strong { text-align: right; }
 .calcul-defile { overflow-x: auto; }
 .calcul-grand { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .calcul-grand th, .calcul-grand td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border-light); text-align: right; }

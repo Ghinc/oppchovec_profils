@@ -30,13 +30,13 @@ function calculEtape(n, titre, contenu) {
   return `<section class="calcul-etape"><h3><span class="calcul-numero" aria-hidden="true">${n}</span>${titre}</h3>${contenu}</section>`;
 }
 
-// Étape 1 : un volet dépliable par indicateur (définition, source, formule et chiffres de la commune)
-function calculHtmlIndicateur(cle, commune, ex) {
+// Étape 1 : un volet dépliable par indicateur (définition, source, formule et chiffres de la commune) ; pas de valeur dans le titre
+function calculHtmlIndicateur(cle, commune) {
   const nom = 'Indicateur_' + cle;
   const detail = detailsCalcul?.[commune]?.[cle];
   const expl = detail && explicationIndicateur(cle, detail);
   return `<details class="calcul-indicateur" data-cle="${cle}">
-    <summary><span class="indicateur-code">${cle}</span> <span class="calcul-indicateur-nom">${TITRES_INDICATEURS[nom][0]}</span> <strong>${calculValeur(cle, ex.origine[nom])}</strong></summary>
+    <summary><span class="indicateur-code">${cle}</span> <span class="calcul-indicateur-nom">${TITRES_INDICATEURS[nom][0]}</span></summary>
     <p>${DESCRIPTIONS_INDICATEURS[nom]}</p>
     ${expl ? `<p><strong>Formule.</strong> ${expl.formule}</p>${tableauDetail(cle, expl.lignes)}${expl.note ? `<p class="calcul-note">${expl.note}</p>` : ''}` : ''}
   </details>`;
@@ -54,7 +54,7 @@ function htmlOngletCalcul(commune) {
   const { p1, p2 } = detailPkBetti(calculerScores01(indicateursOrigine));
 
   const etape1 = `<p>Chaque commune est décrite par 10 indicateurs, répartis en trois dimensions. Cliquez sur un indicateur pour voir sa définition, sa source et sa formule.</p>
-    <div class="calcul-dimensions">${CALCUL_DIMENSIONS.map(({ d, nom, cles }) => `<div class="calcul-carte dim-${d}"><h4>${nom} · ${NOMS_DIMENSIONS[d]}</h4>${cles.map(c => calculHtmlIndicateur(c, commune, ex)).join('')}</div>`).join('')}</div>`;
+    <div class="calcul-dimensions">${CALCUL_DIMENSIONS.map(({ d, nom, cles }) => `<div class="calcul-carte dim-${d}"><h4>${nom} · ${NOMS_DIMENSIONS[d]}</h4>${cles.map(c => calculHtmlIndicateur(c, commune)).join('')}</div>`).join('')}</div>`;
 
   const etape2 = `<p>Les indicateurs n'ont pas la même unité. Chacun est ramené entre 0 (plus petite valeur des ${Object.keys(indicateursOrigine).length} communes) et 1 (plus grande).</p>
     <p class="calcul-formule">x′ = (x − min) ÷ (max − min)</p>
