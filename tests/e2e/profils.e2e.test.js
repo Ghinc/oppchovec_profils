@@ -155,3 +155,33 @@ test('en-tête des indicateurs : signification en titre (citoyen, décideur) ou 
     }, { profil });
   }
 });
+
+test('onglet « Calcul » : chercheur seulement, premier et ouvert à l’arrivée ; mêmes chiffres que la carte pour les 360 communes', { skip: sauter }, async () => {
+  for (const profil of ['citoyen', 'decideur', undefined]) {
+    await avecAppli(async ({ page }) => {
+      assert.equal(await page.locator('[data-tab="calcultab"], #calcultab').count(), 0);
+      assert.ok(await page.locator('#oppchovectab.active').isVisible());
+    }, { profil });
+  }
+  await avecAppli(async ({ page, nouvellesErreurs }) => {
+    assert.equal(await page.locator('.tab-button').first().getAttribute('data-tab'), 'calcultab');
+    assert.ok(await page.locator('#calcultab.active').isVisible());
+    assert.equal(await page.locator('.calcul-etape').count(), 6);
+    assert.equal(await page.locator('.calcul-indicateur').count(), 10);
+    const ecart = await page.evaluate(() => Math.max(...Object.keys(indiceFinale).map((c) => Math.abs(calculerExemple(c).sur10 - indiceFinale[c]))));
+    assert.ok(ecart < 0.01, `écart avec la carte : ${ecart}`);
+    // le volet ouvert le reste et l'exemple suit la commune choisie, dans l'onglet comme dans le panneau
+    await page.click('.calcul-indicateur[data-cle="Vec1"] > summary');
+    await page.selectOption('#calcul-commune', 'Bastia');
+    assert.match(await page.locator('#calcul-etapes').innerText(), /Bastia est dans la classe/);
+    assert.ok(await page.locator('.calcul-indicateur[data-cle="Vec1"] .calcul-table').isVisible());
+    await ouvrirCommune(page, 'Ajaccio');
+    assert.equal(await page.inputValue('#calcul-commune'), 'Ajaccio');
+    // la carte, dessinée onglet caché, s'affiche bien ensuite
+    await page.click('.tab-button[data-tab="oppchovectab"]');
+    await page.waitForTimeout(800);
+    const t = await page.evaluate(() => { const c = cartes.oppchovec, b = c.getBounds(); return { taille: c.getSize().x, dedans: b.contains([42.15, 9.1]) }; });
+    assert.ok(t.taille > 400 && t.dedans, JSON.stringify(t));
+    assert.deepEqual(nouvellesErreurs(), []);
+  }, { profil: 'chercheur' });
+});

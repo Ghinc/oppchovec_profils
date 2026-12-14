@@ -1090,6 +1090,7 @@ async function chargerDetailsCalcul() {
     const response = await fetch(BASE_PATH + 'details_calcul.json');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     detailsCalcul = await response.json();
+    if (typeof rafraichirCalcul === 'function') rafraichirCalcul();       // onglet « Calcul »
   } catch (e) {
     console.warn('⚠ details_calcul.json indisponible : pas de détail du calcul', e);
   }
@@ -1460,6 +1461,7 @@ function argJs(s) {
 
 function afficherCommune(communeNom) {
   if (typeof rafraichirComparer === 'function') rafraichirComparer(communeNom);      // onglet « Comparer ma commune » (si déjà ouvert)
+  if (typeof rafraichirCalcul === 'function') rafraichirCalcul(communeNom);          // onglet « Calcul » : l'exemple suit la commune
   if (enModeEpci()) {       // échelle EPCI : le panneau montre la fiche de l'EPCI choisi
     epciAfficherDansPanneau(communeNom);
     return;
@@ -1900,6 +1902,7 @@ function afficherMessageRecalcul(texte, avant, apres) {
       bornesRef = minmax(indicateursOrigine);
       bornesScoresRef = minmax(calculerScores01(indicateursOrigine));
       refParModePk = {};
+      if (typeof rafraichirCalcul === 'function') rafraichirCalcul();
 
       return indiceFinale;
     }
@@ -1940,6 +1943,11 @@ function calculerIndiceBienEtre(scoresParCommune, pkValues = [1, 1, 1]) {
 // === Calcul du vrai p_k selon Betti et al. (2008) ===
 // Attend les scores 0-1 (bruts) pour le CV — invariance d'échelle correcte
 function calculerPkBetti(scores01) {
+    return detailPkBetti(scores01).pk;
+}
+
+// Les deux facteurs et le poids final : { p1, p2, pk } (Opp, Cho, Vec)
+function detailPkBetti(scores01) {
     const communes = Object.keys(scores01);
     const dims = ['Score_Opp', 'Score_Cho', 'Score_Vec'];
     const data = dims.map(dim => communes.map(c => scores01[c][dim]));
@@ -1971,7 +1979,7 @@ function calculerPkBetti(scores01) {
     // p_k = p¹_k × p²_k, normalisé pour que Σp_k = 1
     const pkRaw = p1.map((v, i) => v * p2[i]);
     const sum = pkRaw.reduce((a, b) => a + b, 0);
-    return sum === 0 ? [1/3, 1/3, 1/3] : pkRaw.map(v => v / sum);
+    return { p1, p2, pk: sum === 0 ? [1/3, 1/3, 1/3] : pkRaw.map(v => v / sum) };
 }
 
 // === Jenks Natural Breaks (programmation dynamique) ===

@@ -26,7 +26,7 @@ test('contraste ≥ 4,5:1 (3:1 en grand) sur l’accueil, la carte, la fiche et 
       await page.click('#resultCommune .info-button');
       const fiche = await page.evaluate(AUDIT_CONTRASTE);
       assert.deepEqual(fiche, [], `${profil}\n${resume(fiche)}`);
-      for (const onglet of ['evolutiontab', 'comparertab', 'electretab']) {
+      for (const onglet of ['calcultab', 'evolutiontab', 'comparertab', 'electretab']) {
         const bouton = page.locator(`.tab-button[data-tab="${onglet}"]`);
         if (!(await bouton.isVisible())) continue;
         await bouton.click();
