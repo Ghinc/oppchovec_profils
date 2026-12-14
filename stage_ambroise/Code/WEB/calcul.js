@@ -110,5 +110,7 @@ function rafraichirCalcul(commune) {
   choix.value = calculCommune;
   const ouverts = [...zone.querySelectorAll('.calcul-indicateur[open]')].map(e => e.dataset.cle);       // les volets ouverts le restent
   zone.innerHTML = htmlOngletCalcul(calculCommune);
+  // en tête de page : la commune d'exemple et son indice, résultat de l'étape 6
+  document.getElementById('calcul-exemple').innerHTML = `Tous les chiffres de cette page sont ceux de <strong>${echapperHtml(calculCommune)}</strong>, prise comme exemple. Son indice OppChoVec vaut <strong>${fmtDetail(calculerExemple(calculCommune).sur10, 2)} / 10</strong> : les étapes ci-dessous montrent comment on arrive à ce résultat.`;
   for (const cle of ouverts) zone.querySelector(`.calcul-indicateur[data-cle="${cle}"]`).open = true;
 }

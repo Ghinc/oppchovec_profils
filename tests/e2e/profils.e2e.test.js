@@ -174,6 +174,7 @@ test('onglet « Calcul » : chercheur seulement, premier et ouvert à l’arriv�
     await page.click('.calcul-indicateur[data-cle="Vec1"] > summary');
     await page.selectOption('#calcul-commune', 'Bastia');
     assert.match(await page.locator('#calcul-etapes').innerText(), /Bastia est dans la classe/);
+    assert.match(await page.locator('#calcul-exemple').innerText(), /ceux de Bastia, prise comme exemple\. Son indice OppChoVec vaut \d+,\d\d \/ 10/);
     assert.ok(await page.locator('.calcul-indicateur[data-cle="Vec1"] .calcul-table').isVisible());
     await ouvrirCommune(page, 'Ajaccio');
     assert.equal(await page.inputValue('#calcul-commune'), 'Ajaccio');
