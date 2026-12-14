@@ -77,7 +77,8 @@ test('profils décideur et chercheur : outil complet (curseurs, pondérations, �
       for (const sel of ['.pk-info', '.echelle-epci', '.tab-button[data-tab="comparertab"]']) assert.ok(await page.locator(sel).isVisible(), `${profil} : ${sel} visible`);
       assert.ok(await page.locator('.section-telechargement').isVisible());
       await ouvrirCommune(page, 'Corte');
-      assert.ok(await page.locator('#resultCommune .resume-pct').count() > 0);
+      assert.equal(await page.locator('#resultCommune .resume-commune').count(), profil === 'chercheur' ? 0 : 1, `${profil} : résumé « En bref » réservé aux non-chercheurs`);
+      if (profil === 'decideur') assert.ok(await page.locator('#resultCommune .resume-pct').count() > 0);
       assert.ok(await page.locator('#resultCommune input[type="range"]').count() >= 10);
       assert.ok(await page.locator('#resultCommune button', { hasText: 'Recalculer' }).isVisible());
       assert.deepEqual(nouvellesErreurs(), []);

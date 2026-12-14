@@ -1440,6 +1440,7 @@ function pointsFortsFaibles(valeurs, nomCommune) {
 }
 function htmlResumeCommune(valeurs, nomCommune) {
   if (!valeurs || !indicateursOrigine || !Object.keys(indicateursOrigine).length) return '';
+  if (document.body.getAttribute('data-profil') === 'chercheur') return '';       // chercheurs : pas de résumé « En bref »
   const { forts, faibles } = pointsFortsFaibles(valeurs, nomCommune);
   const detail = x => (VALEUR_PARLANTE.has(x.ind) ? formaterValeur(META_INDICATEURS[x.ind], x.valeur) + ' · ' : '') + `${ordinalFr(x.rang)} sur ${x.n}`;
   const liste = (xs, fort) => xs.length ? xs.map(x => profilCitoyen() ? x.nom : `${x.nom} <span class="resume-pct">(${detail(x)})</span>`).join(', ')      // citoyen : les noms seuls, sans chiffres
