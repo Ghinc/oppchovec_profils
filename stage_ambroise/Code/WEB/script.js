@@ -1499,7 +1499,7 @@ function afficherCommune(communeNom) {
     ${htmlResumeCommune(commune, communeNom)}
     <h4>Indicateurs :</h4>
     <p class="sliders-legende">Chaque jauge situe la commune entre la commune corse la moins favorable (▼<span class="note-corse">, 0</span>) et la plus favorable (▲<span class="note-corse">, 100</span>)${simple ? '' : ' · ▾ = valeur d’origine'}</p>${simple ? '' : `
-    <p class="sliders-simulation">Les curseurs servent à simuler : un clic sur une barre change la valeur. « Réinitialiser », en bas, remet les vraies valeurs.</p>`}
+    <p class="sliders-simulation">Les curseurs servent à simuler : un clic sur une barre change la valeur. « Réinitialiser », en bas, remet les vraies valeurs.</p>`}
     <ul>
   `;
 
@@ -1805,7 +1805,7 @@ function afficherMessageRecalcul(texte, avant, apres) {
   recalculerCarteOppChoVec();
   afficherCommune(selectedCommune);
 
-  afficherMessageRecalcul('Indice recalculé avec vos valeurs. La carte en tient compte jusqu\'à « Réinitialiser ».', avant, indiceFinale[selectedCommune]);
+  afficherMessageRecalcul('Indice recalculé avec vos valeurs. La carte en tient compte jusqu\'à « Réinitialiser ».', avant, indiceFinale[selectedCommune]);
 
   // Puis si une comparaison est en cours, on met à jour si nécessaire
   if (
