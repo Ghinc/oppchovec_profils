@@ -212,6 +212,13 @@ test('onglet « Ma commune en bref » : décideur seulement, premier et ouvert ;
     assert.ok(texte.includes(`${rang} sur 360`), texte);
     assert.match(texte, /Points forts.*Points à surveiller.*Entre 2016 et 2021/);
     assert.equal(await page.locator('#resultCommune .resume-commune').isVisible(), false);
+    // le droit de vote n'est jamais un point à surveiller, et l'indicateur suivant prend sa place
+    const faibles = await page.evaluate(() => Object.keys(indiceFinale).map((c) => {
+      const tous = pointsFortsFaibles(indicateursOrigine[c], c).faibles, f = pointsFortsFaibles(indicateursOrigine[c], c, BREF_HORS_SURVEILLANCE).faibles;
+      return { vote: f.some((x) => x.ind === 'Indicateur_Cho2'), avant: tous.filter((x) => x.ind !== 'Indicateur_Cho2').length, n: f.length };
+    }));
+    assert.ok(faibles.every((x) => !x.vote && x.n >= x.avant && x.n <= 3));
+    assert.doesNotMatch(await page.locator('.bref-faibles').innerText(), /droit de vote/);
     // une simulation ne change pas cette page
     const avant = await page.locator('#bref-contenu').innerText();
     await page.evaluate(() => { indicateursCommune.Corte.Indicateur_Vec1 = bornesRef.max.Indicateur_Vec1; recalculerIndice('Corte'); });

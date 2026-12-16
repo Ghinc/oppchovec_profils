@@ -1435,14 +1435,15 @@ function positionCommune(ind, valeur, nomCommune) {
   const autres = dessus + dessous + egales;
   return { rang: dessus + 1, n: autres + 1, part: autres ? (dessous + egales / 2) / autres : 0.5 };
 }
-function pointsFortsFaibles(valeurs, nomCommune) {
+// horsFaibles : indicateurs à ne jamais citer en point faible (le suivant prend la place)
+function pointsFortsFaibles(valeurs, nomCommune, horsFaibles = []) {
   const positions = Object.entries(valeurs)
     .filter(([ind, v]) => NOMS_SIMPLES[ind] && typeof v === 'number' && Number.isFinite(v))
     .map(([ind, v]) => ({ ind, valeur: v, ...positionCommune(ind, v, nomCommune) }));
   const nom = (ind, fort) => { const n = NOMS_SIMPLES[ind]; return Array.isArray(n) ? n[fort ? 0 : 1] : n; };
   return {
     forts: positions.filter(x => x.part >= 1 - PART_FORTE).sort((a, b) => b.part - a.part).slice(0, NB_POINTS).map(x => ({ ...x, nom: nom(x.ind, true) })),
-    faibles: positions.filter(x => x.part <= PART_FORTE).sort((a, b) => a.part - b.part).slice(0, NB_POINTS).map(x => ({ ...x, nom: nom(x.ind, false) }))
+    faibles: positions.filter(x => x.part <= PART_FORTE && !horsFaibles.includes(x.ind)).sort((a, b) => a.part - b.part).slice(0, NB_POINTS).map(x => ({ ...x, nom: nom(x.ind, false) }))
   };
 }
 function htmlResumeCommune(valeurs, nomCommune) {
