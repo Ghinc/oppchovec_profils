@@ -1435,15 +1435,17 @@ function positionCommune(ind, valeur, nomCommune) {
   const autres = dessus + dessous + egales;
   return { rang: dessus + 1, n: autres + 1, part: autres ? (dessous + egales / 2) / autres : 0.5 };
 }
-// horsFaibles : indicateurs à ne jamais citer en point faible (le suivant prend la place)
-function pointsFortsFaibles(valeurs, nomCommune, horsFaibles = []) {
+// Cho2 (part de Français parmi les adultes) n'est cité ni en point fort ni en point faible : il baisse quand la commune a plus d'habitants étrangers,
+// et leur présence (ou leur absence) se lirait comme un problème (ou un atout). Il reste dans l'indice et dans la fiche.
+const HORS_POINTS = new Set(['Indicateur_Cho2']);
+function pointsFortsFaibles(valeurs, nomCommune) {
   const positions = Object.entries(valeurs)
-    .filter(([ind, v]) => NOMS_SIMPLES[ind] && typeof v === 'number' && Number.isFinite(v))
+    .filter(([ind, v]) => NOMS_SIMPLES[ind] && !HORS_POINTS.has(ind) && typeof v === 'number' && Number.isFinite(v))
     .map(([ind, v]) => ({ ind, valeur: v, ...positionCommune(ind, v, nomCommune) }));
   const nom = (ind, fort) => { const n = NOMS_SIMPLES[ind]; return Array.isArray(n) ? n[fort ? 0 : 1] : n; };
   return {
     forts: positions.filter(x => x.part >= 1 - PART_FORTE).sort((a, b) => b.part - a.part).slice(0, NB_POINTS).map(x => ({ ...x, nom: nom(x.ind, true) })),
-    faibles: positions.filter(x => x.part <= PART_FORTE && !horsFaibles.includes(x.ind)).sort((a, b) => a.part - b.part).slice(0, NB_POINTS).map(x => ({ ...x, nom: nom(x.ind, false) }))
+    faibles: positions.filter(x => x.part <= PART_FORTE).sort((a, b) => a.part - b.part).slice(0, NB_POINTS).map(x => ({ ...x, nom: nom(x.ind, false) }))
   };
 }
 function htmlResumeCommune(valeurs, nomCommune) {
@@ -1452,12 +1454,12 @@ function htmlResumeCommune(valeurs, nomCommune) {
   const { forts, faibles } = pointsFortsFaibles(valeurs, nomCommune);
   const detail = x => (VALEUR_PARLANTE.has(x.ind) ? formaterValeur(META_INDICATEURS[x.ind], x.valeur) + ' · ' : '') + `${ordinalFr(x.rang)} sur ${x.n}`;
   const liste = (xs, fort) => xs.length ? xs.map(x => profilCitoyen() ? x.nom : `${x.nom} <span class="resume-pct">(${detail(x)})</span>`).join(', ')      // citoyen : les noms seuls, sans chiffres
-    : profilCitoyen() ? '<em>aucun en particulier</em>' : `<em>aucun indicateur dans le quart des communes ${fort ? 'les mieux' : 'les moins bien'} placées</em>`;
+    : profilCitoyen() ? '<em>aucun en particulier</em>' : `<em>aucun parmi les indicateurs retenus</em>`;
   return `<div class="resume-commune">
       <div class="resume-titre">En bref, par rapport aux autres communes corses</div>
       <p><strong>Points forts :</strong> ${liste(forts, true)}</p>
       <p><strong>Points faibles :</strong> ${liste(faibles, false)}</p>
-      ${profilCitoyen() ? '' : `<p class="resume-note">Point fort : la commune est dans le quart des communes corses les mieux placées ; point faible : dans le quart le moins bien placé. Le rang compare aux autres communes, pas à un objectif. Le détail de chaque indicateur est plus bas.</p>`}
+      ${profilCitoyen() ? '' : `<p class="resume-note">Point fort : la commune est dans le quart des communes corses les mieux placées ; point faible : dans le quart le moins bien placé. La part des adultes ayant le droit de vote n’est pas retenue ici. Le rang compare aux autres communes, pas à un objectif. Le détail de chaque indicateur est plus bas.</p>`}
     </div>`;
 }
 

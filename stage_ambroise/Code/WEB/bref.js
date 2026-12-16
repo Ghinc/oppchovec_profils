@@ -3,8 +3,6 @@
 // rang_fourchette.js et evolution.js. Toujours les valeurs d'origine (sans les simulations faites avec les curseurs), à l'échelle de la commune.
 const BREF_DIMENSIONS = [['opp', 'Opp', 'Score_Opp'], ['cho', 'Cho', 'Score_Cho'], ['vec', 'Vec', 'Score_Vec']];
 const BREF_ECART = 0.5;             // points sur 10 : en dessous, l'évolution est dite « proche » de celle des autres communes
-// Cho2 (part de Français parmi les adultes) baisse quand la commune a plus d'habitants étrangers : en « point à surveiller », leur présence se lirait comme un problème
-const BREF_HORS_SURVEILLANCE = ['Indicateur_Cho2'];
 let brefCommune = null;
 let brefReference = null;           // { indice, scores, rangs, rangsDim, medianes, medianesInd } de toutes les communes, calculé une fois
 let brefSerie = null;               // serie_temporelle.json ; false si indisponible
@@ -38,7 +36,7 @@ function brefEvolution(serie, commune) {
 }
 
 function brefHtmlPoints(points, fort) {
-  if (!points.length) return `<p class="bref-vide">${fort ? 'Aucun indicateur dans le quart des communes les mieux placées.' : 'Aucun point à surveiller parmi les indicateurs retenus.'}</p>`;
+  if (!points.length) return `<p class="bref-vide">Aucun parmi les indicateurs retenus.</p>`;
   return `<ul>${points.map(x => {
     const texte = v => formaterValeur(META_INDICATEURS[x.ind], v).replace(/ des habitants en quartier prioritaire| à 20 min/, '');       // déjà dit par le nom du point
     const valeur = VALEUR_PARLANTE.has(x.ind) ? `<strong>${texte(x.valeur)}</strong> <span class="bref-mediane">· médiane corse : ${texte(brefReference.medianesInd[x.ind])}</span>` : '';
@@ -67,7 +65,7 @@ function brefHtmlEvolution(commune) {
 
 function htmlOngletBref(commune) {
   const r = brefReference, note = r.indice[commune], rang = r.rangs[commune];
-  const { forts, faibles } = pointsFortsFaibles(indicateursOrigine[commune], commune, BREF_HORS_SURVEILLANCE);
+  const { forts, faibles } = pointsFortsFaibles(indicateursOrigine[commune], commune);
   const battues = Object.values(r.indice).filter(v => v < note).length;
   return `<h2 class="bref-nom">${echapperHtml(commune)}</h2>
     ${htmlPopulationCommune(commune)}
@@ -89,7 +87,7 @@ function htmlOngletBref(commune) {
       <section class="bref-bloc bref-forts"><h3>Points forts</h3>${brefHtmlPoints(forts, true)}</section>
       <section class="bref-bloc bref-faibles"><h3>Points à surveiller</h3>${brefHtmlPoints(faibles, false)}</section>
     </div>
-    <p class="calcul-note">Point fort : dans le quart des communes corses les mieux placées. Point à surveiller : dans le quart le moins bien placé. Trois au plus de chaque côté. La part des adultes ayant le droit de vote n'est pas retenue dans les points à surveiller ; sa valeur est dans la fiche, à gauche. Le rang compare les communes entre elles, il ne dit pas si un niveau est suffisant.</p>
+    <p class="calcul-note">Point fort : dans le quart des communes corses les mieux placées. Point à surveiller : dans le quart le moins bien placé. Trois au plus de chaque côté. La part des adultes ayant le droit de vote n'est pas retenue ici ; sa valeur est dans la fiche, à gauche. Le rang compare les communes entre elles, il ne dit pas si un niveau est suffisant.</p>
     ${brefHtmlEvolution(commune)}
     <p class="calcul-note">Page à l'échelle de la commune, sans les simulations faites avec les curseurs.</p>`;
 }

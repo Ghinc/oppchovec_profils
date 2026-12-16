@@ -262,7 +262,8 @@ test('fiche : résumé « points forts / points faibles » en mots simples ; Cho
     const resume = normaliser(await page.locator('#resultCommune .resume-commune').innerText());
     // vraie valeur + rang quand la valeur parle d'elle-même, rang seul pour les indices sans unité
     assert.match(resume, /Points forts : .*conditions de logement \(\d+e sur 360\)/);
-    assert.match(resume, /Points forts : .*part des adultes ayant le droit de vote \([\d,]+ % · \d+e sur 360\)/);
+    assert.match(resume, /Points faibles : .*revenu des foyers \([\d ]+ € · \d+e sur 360\)/);
+    assert.doesNotMatch(resume, /Points forts : .*droit de vote.* Points faibles|Points faibles : .*droit de vote \(/, 'le droit de vote n’est ni un point fort ni un point faible');
     assert.match(resume, /Points faibles : .*niveau de diplôme \([\d,]+ \/ 7 · \d+e sur 360\)/);
     assert.doesNotMatch(resume, /\(0 %|\(100 %/, 'pas de position min-max (« 0 % » se lisait comme une vraie part)');
     assert.doesNotMatch(resume, /Opp\d|Cho\d|Vec\d/, 'pas de codes dans le résumé');
