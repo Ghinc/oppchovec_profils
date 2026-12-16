@@ -6,7 +6,7 @@
   <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dom-to-image/2.6.0/dom-to-image.min.js"></script>
-  <link rel="stylesheet" href="stage_ambroise/Code/WEB/dashboard.css?v=20261214g">
+  <link rel="stylesheet" href="stage_ambroise/Code/WEB/dashboard.css?v=20261216a">
 </head>
 <body>
   <div id="app">
@@ -92,6 +92,7 @@
           <span class="echelle-epci-etat" id="echelle-epci-etat">communes</span>
         </div>
         <div class="tabs">
+          <button class="tab-button" data-tab="breftab">Ma commune en bref</button>
           <button class="tab-button" data-tab="calcultab">Calcul</button>
           <button class="tab-button active" data-tab="oppchovectab" id="tab-oppchovec">OppChoVec</button>
           <button class="tab-button" data-tab="opptab" id="tab-opp">Opp</button>
@@ -101,6 +102,11 @@
           <button class="tab-button" data-tab="comparertab">Comparer ma commune</button>
           <button class="tab-button" data-tab="evolutiontab">Évolution</button>
           <button class="tab-button" data-tab="electretab">ELECTRE TRI</button>
+        </div>
+        <!-- Onglet Ma commune en bref (profil décideur) : l'essentiel d'une commune sur une page (bref.js) -->
+        <div class="tab-content" id="breftab">
+          <label class="calcul-choix">Commune : <select id="bref-commune"><option value="">-- Choisir une commune --</option></select></label>
+          <div id="bref-contenu"></div>
         </div>
         <!-- Onglet Calcul (profil chercheur) : le calcul de l'indice, étape par étape (calcul.js) -->
         <div class="tab-content" id="calcultab">
@@ -291,14 +297,15 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="stage_ambroise/Code/WEB/commun.js?v=20261211s"></script>
   <script src="stage_ambroise/Code/WEB/config_site.js?v=20261211s"></script>
-  <script src="stage_ambroise/Code/WEB/evolution.js?v=20261211s"></script>
+  <script src="stage_ambroise/Code/WEB/evolution.js?v=20261216a"></script>
   <script src="stage_ambroise/Code/WEB/epci.js?v=20261211s"></script>
   <script src="stage_ambroise/Code/WEB/electre_tri.js?v=20261211s"></script>
   <script src="stage_ambroise/Code/WEB/calcul.js?v=20261214c"></script>
-  <script src="stage_ambroise/Code/WEB/site.js?v=20261211t"></script>
+  <script src="stage_ambroise/Code/WEB/bref.js?v=20261216a"></script>
+  <script src="stage_ambroise/Code/WEB/site.js?v=20261216a"></script>
   <script src="stage_ambroise/Code/WEB/dominance.js?v=20261211a"></script>
   <script src="stage_ambroise/Code/WEB/rang_fourchette.js?v=20261211a"></script>
   <script src="stage_ambroise/Code/WEB/comparer.js?v=20261214e"></script>
-  <script src="stage_ambroise/Code/WEB/script.js?v=20261214h"></script>
+  <script src="stage_ambroise/Code/WEB/script.js?v=20261216a"></script>
 </body>
 </html>

@@ -2163,3 +2163,42 @@ body[data-profil="chercheur"] #resultCommune .indicateur-row .indicateur-valeur:
 .calcul-carte h4 .calcul-valeur-commune { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .calcul-indicateur > summary .calcul-valeur-commune { flex: 0 0 auto; text-align: right; font-weight: 700; }
 .sliders-simulation { margin: 0.3rem 0 0.6rem; padding: 0.4rem 0.6rem; font-size: 12px; color: #5c3d00; background: #fdf3e3; border-left: 3px solid #e5a23a; border-radius: 4px; }
+
+/* ============================================
+   ONGLET « MA COMMUNE EN BREF » (bref.js, profil décideur)
+   ============================================ */
+#breftab { overflow-y: auto; padding: var(--spacing-lg); background: var(--bg-main); color: var(--text-primary); }
+#breftab > * { width: 100%; max-width: 900px; margin-left: auto; margin-right: auto; box-sizing: border-box; flex: 0 0 auto; }
+#breftab .calcul-note { margin: 0.6rem 0 0; font-size: 13px; line-height: 1.45; }
+.bref-nom { margin: 1rem 0 0.3rem; font-size: 1.6rem; }
+.bref-invite { margin-top: 1rem; padding: 1.5rem; background: var(--bg-card); border: 1px dashed var(--border-medium); border-radius: var(--border-radius); }
+.bref-chiffres, .bref-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--spacing-md); margin-top: var(--spacing-md); }
+.bref-chiffre { display: flex; flex-direction: column; gap: 0.2rem; padding: var(--spacing-md) var(--spacing-lg); background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--border-radius); }
+.bref-chiffre > strong { font-size: 2.2rem; line-height: 1.1; color: var(--primary-blue); }
+.bref-chiffre small { font-size: 1rem; font-weight: 600; }
+.bref-chiffre > em { font-style: normal; font-size: 13px; color: var(--text-secondary); }
+.bref-bloc { margin-top: var(--spacing-md); padding: var(--spacing-md) var(--spacing-lg); background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--border-radius); font-size: 14px; }
+.bref-points .bref-bloc { margin-top: 0; }
+.bref-bloc h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.bref-dimension { display: grid; grid-template-columns: 7.5rem 1fr 8.5rem; align-items: center; gap: 0.75rem; padding: 0.35rem 0; }
+.bref-dimension-nom { font-weight: 600; color: var(--dim-fonce); }
+.bref-dimension-note { text-align: right; white-space: nowrap; }
+.bref-barre { position: relative; height: 12px; background: var(--border-light); border-radius: 6px; }
+.bref-barre-remplie { position: absolute; inset: 0 auto 0 0; background: var(--dim); border-radius: 6px; }
+.bref-repere { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #222; }
+.bref-forts { border-top: 4px solid #2c7bb6; }
+.bref-faibles { border-top: 4px solid #e08214; }
+.bref-bloc ul { list-style: none; margin: 0; padding: 0; }
+.bref-bloc li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--border-light); }
+.bref-bloc li:first-child { border-top: none; }
+.bref-point-nom { font-weight: 600; }
+.bref-point-rang { color: var(--text-secondary); white-space: nowrap; }
+.bref-point-valeur { grid-column: 1 / -1; }
+.bref-mediane, .bref-vide { color: var(--text-secondary); }
+.bref-mediane { font-size: 13px; }
+.bref-ligne-indice td { font-weight: 600; }
+#breftab .bref-lien { margin: 0.6rem 0 0; padding: 0.3rem 0; background: none; border: none; box-shadow: none; color: var(--primary-blue); font-size: 14px; font-weight: 600; cursor: pointer; }
+#breftab .bref-lien:hover { text-decoration: underline; transform: none; }
+/* Onglet ouvert : le résumé « En bref » du panneau de gauche ferait double emploi */
+body:has(#breftab.active) #resultCommune .resume-commune { display: none; }
+@media (max-width: 600px) { .bref-dimension { grid-template-columns: 1fr auto; } .bref-barre { grid-column: 1 / -1; grid-row: 2; } }

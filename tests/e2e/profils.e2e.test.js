@@ -165,7 +165,7 @@ test('onglet « Calcul » : chercheur seulement, premier et ouvert à l’arriv�
   for (const profil of ['citoyen', 'decideur', undefined]) {
     await avecAppli(async ({ page }) => {
       assert.equal(await page.locator('[data-tab="calcultab"], #calcultab').count(), 0);
-      assert.ok(await page.locator('#oppchovectab.active').isVisible());
+      assert.ok(await page.locator(profil === 'decideur' ? '#breftab.active' : '#oppchovectab.active').isVisible());
     }, { profil });
   }
   await avecAppli(async ({ page, nouvellesErreurs }) => {
@@ -192,4 +192,35 @@ test('onglet « Calcul » : chercheur seulement, premier et ouvert à l’arriv�
     assert.ok(t.taille > 400 && t.dedans, JSON.stringify(t));
     assert.deepEqual(nouvellesErreurs(), []);
   }, { profil: 'chercheur' });
+});
+
+test('onglet « Ma commune en bref » : décideur seulement, premier et ouvert ; mêmes chiffres que la carte et l’onglet Évolution', { skip: sauter }, async () => {
+  for (const profil of ['citoyen', 'chercheur', undefined]) {
+    await avecAppli(async ({ page }) => { assert.equal(await page.locator('[data-tab="breftab"], #breftab').count(), 0); }, { profil });
+  }
+  await avecAppli(async ({ page, nouvellesErreurs }) => {
+    assert.equal(await page.locator('.tab-button').first().getAttribute('data-tab'), 'breftab');
+    assert.match(await page.locator('#bref-contenu').innerText(), /Choisissez une commune/);
+    const ecart = await page.evaluate(() => Math.max(...Object.keys(indiceFinale).map((c) => Math.abs(brefReference.indice[c] - indiceFinale[c]))));
+    assert.ok(ecart < 0.01, `écart avec la carte : ${ecart}`);
+    // le choix fait dans l'onglet passe au panneau de gauche, sans résumé en double
+    await page.selectOption('#bref-commune', 'Corte');
+    await page.waitForSelector('#bref-contenu table');
+    assert.equal(await page.inputValue('#communeSelect'), 'Corte');
+    const rang = (await page.locator('#resultCommune .rang-fourchette').innerText()).match(/(\d+(?:re|e)) sur 360/)[1];
+    const texte = (await page.locator('#bref-contenu').innerText()).replace(/\s+/g, ' ');
+    assert.ok(texte.includes(`${rang} sur 360`), texte);
+    assert.match(texte, /Points forts.*Points à surveiller.*Entre 2016 et 2021/);
+    assert.equal(await page.locator('#resultCommune .resume-commune').isVisible(), false);
+    // une simulation ne change pas cette page
+    const avant = await page.locator('#bref-contenu').innerText();
+    await page.evaluate(() => { indicateursCommune.Corte.Indicateur_Vec1 = bornesRef.max.Indicateur_Vec1; recalculerIndice('Corte'); });
+    assert.equal(await page.locator('#bref-contenu').innerText(), avant);
+    // aucune commune ne fait apparaître de valeur manquante
+    const fautives = await page.evaluate(() => Object.keys(indiceFinale).filter((c) => /NaN|undefined|null|Infinity/.test(htmlOngletBref(c))));
+    assert.deepEqual(fautives, []);
+    await page.click('.bref-lien[data-vers="evolutiontab"]');
+    assert.ok(await page.locator('#evolutiontab.active').isVisible());
+    assert.deepEqual(nouvellesErreurs(), []);
+  }, { profil: 'decideur' });
 });

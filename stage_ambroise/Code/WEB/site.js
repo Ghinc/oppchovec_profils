@@ -25,12 +25,13 @@
   var profil = new URLSearchParams(window.location.search).get('profil');
   // Onglet ELECTRE TRI : réservé au profil chercheur
   if (profil !== 'chercheur') document.querySelectorAll('[data-tab="electretab"], #electretab, .electre-volets, .electre-aide-commune, #electre-parametres').forEach(function (e) { e.remove(); });
-  // Onglet « Calcul » : profil chercheur seulement, où il est le premier et ouvert à l'arrivée
-  var calcul = document.querySelectorAll('[data-tab="calcultab"], #calcultab');
-  if (profil === 'chercheur') {
+  // Premier onglet propre à un profil, ouvert à l'arrivée : « Calcul » (chercheur), « Ma commune en bref » (décideur) ; retiré pour les autres
+  [['calcultab', 'chercheur'], ['breftab', 'decideur']].forEach(function (paire) {
+    var elements = document.querySelectorAll('[data-tab="' + paire[0] + '"], #' + paire[0]);
+    if (profil !== paire[1]) { elements.forEach(function (e) { e.remove(); }); return; }
     document.querySelectorAll('.tab-button.active, .tab-content.active').forEach(function (e) { e.classList.remove('active'); });
-    calcul.forEach(function (e) { e.classList.add('active'); });
-  } else calcul.forEach(function (e) { e.remove(); });
+    elements.forEach(function (e) { e.classList.add('active'); });
+  });
   if (!PROFILS[profil]) return;
   document.body.setAttribute('data-profil', profil);
   var aside = document.querySelector('#app > aside');

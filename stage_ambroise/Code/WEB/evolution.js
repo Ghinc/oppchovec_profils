@@ -940,6 +940,16 @@ function evolutionBasculerResume(ouvrir) {
     bouton.textContent = afficher ? 'Résumé chiffré ▴' : 'Résumé chiffré ▾';
 }
 
+// serie_temporelle.json (1,6 Mo), téléchargé une seule fois pour l'onglet Évolution et « Ma commune en bref » ; un échec permet de réessayer
+let evolutionSeriePromesse = null;
+function evolutionChargerSerie() {
+    evolutionSeriePromesse ??= fetch(BASE_PATH + 'serie_temporelle.json?v=20261203a').then(reponse => {
+        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+        return reponse.json();
+    }).catch(e => { evolutionSeriePromesse = null; throw e; });
+    return evolutionSeriePromesse;
+}
+
 async function initialiserOngletEvolution() {
     if (evolutionEnCours) return;
     if (evolutionInitialise) {
@@ -952,9 +962,7 @@ async function initialiserOngletEvolution() {
     }
     evolutionEnCours = true;
     try {
-        const reponse = await fetch(BASE_PATH + 'serie_temporelle.json?v=20261203a');
-        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
-        evolutionDonneesParVariante.standard = await reponse.json();
+        evolutionDonneesParVariante.standard = await evolutionChargerSerie();
         evolutionMajDonnees();
     } catch (e) {
         console.warn('Évolution : serie_temporelle.json non chargé', e);

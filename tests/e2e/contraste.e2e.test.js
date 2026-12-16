@@ -17,7 +17,7 @@ test('contraste ≥ 4,5:1 (3:1 en grand) sur l’accueil, la carte, la fiche et 
     await page.evaluate(() => { const d = document.createElement('p'); d.id = 'illisible'; d.textContent = 'texte illisible'; d.style.cssText = 'color:#fff;background:#fff'; document.body.appendChild(d); });
     assert.ok((await page.evaluate(AUDIT_CONTRASTE)).some((x) => x.texte === 'texte illisible' && x.ratio === 1), 'l’audit détecte un texte blanc sur blanc');
   });
-  for (const profil of ['citoyen', 'chercheur']) {
+  for (const profil of ['citoyen', 'decideur', 'chercheur']) {
     await avecAppli(async ({ page }) => {
       await page.setViewportSize({ width: 1400, height: 1000 });
       await page.selectOption('#communeSelect', 'Corte');
@@ -26,7 +26,7 @@ test('contraste ≥ 4,5:1 (3:1 en grand) sur l’accueil, la carte, la fiche et 
       await page.click('#resultCommune .info-button');
       const fiche = await page.evaluate(AUDIT_CONTRASTE);
       assert.deepEqual(fiche, [], `${profil}\n${resume(fiche)}`);
-      for (const onglet of ['calcultab', 'evolutiontab', 'comparertab', 'electretab']) {
+      for (const onglet of ['breftab', 'calcultab', 'evolutiontab', 'comparertab', 'electretab']) {
         const bouton = page.locator(`.tab-button[data-tab="${onglet}"]`);
         if (!(await bouton.isVisible())) continue;
         await bouton.click();

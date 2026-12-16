@@ -1085,12 +1085,18 @@ function libelleIndicateurDecompose(indicateur, valeur) {
 // --- Détail du calcul : menu déroulant « Voir le calcul » de chaque indicateur et de l'indice (valeurs d'origine de la commune) ---
 let detailsCalcul = null;       // details_calcul.json : éléments bruts de chaque indicateur (effectifs, revenus, foyers…), produit par exporter_details_calcul.py
 
+// Onglets en texte qui suivent la commune choisie : « Calcul » (calcul.js, chercheur) et « Ma commune en bref » (bref.js, décideur)
+function rafraichirOngletsCommune(communeNom) {
+  if (typeof rafraichirCalcul === 'function') rafraichirCalcul(communeNom);
+  if (typeof rafraichirBref === 'function') rafraichirBref(communeNom);
+}
+
 async function chargerDetailsCalcul() {
   try {
     const response = await fetch(BASE_PATH + 'details_calcul.json');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     detailsCalcul = await response.json();
-    if (typeof rafraichirCalcul === 'function') rafraichirCalcul();       // onglet « Calcul »
+    rafraichirOngletsCommune();
   } catch (e) {
     console.warn('⚠ details_calcul.json indisponible : pas de détail du calcul', e);
   }
@@ -1463,7 +1469,7 @@ function argJs(s) {
 
 function afficherCommune(communeNom) {
   if (typeof rafraichirComparer === 'function') rafraichirComparer(communeNom);      // onglet « Comparer ma commune » (si déjà ouvert)
-  if (typeof rafraichirCalcul === 'function') rafraichirCalcul(communeNom);          // onglet « Calcul » : l'exemple suit la commune
+  rafraichirOngletsCommune(communeNom);
   if (enModeEpci()) {       // échelle EPCI : le panneau montre la fiche de l'EPCI choisi
     epciAfficherDansPanneau(communeNom);
     return;
@@ -1907,7 +1913,7 @@ function afficherMessageRecalcul(texte, avant, apres) {
       bornesRef = minmax(indicateursOrigine);
       bornesScoresRef = minmax(calculerScores01(indicateursOrigine));
       refParModePk = {};
-      if (typeof rafraichirCalcul === 'function') rafraichirCalcul();
+      rafraichirOngletsCommune();
 
       return indiceFinale;
     }
